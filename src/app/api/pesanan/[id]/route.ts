@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
-import { formatDbError, getPool } from "@/lib/db";
+import { formatDbError, getConnection, type DbConnection, type DbRow } from "@/lib/db";
 import { formatPatok, normalizePatok, patokFromSatuan } from "@/lib/format";
 import { getPesananById, listPembayaranByPesanan } from "@/lib/queries";
 
@@ -30,8 +29,8 @@ const updatePesananSchema = z.object({
   catatan: z.string().trim().max(1000).optional().nullable(),
 });
 
-async function syncBatchStatus(conn: import("mysql2/promise").PoolConnection, batchId: number) {
-  const [rows] = await conn.query<RowDataPacket[]>(
+async function syncBatchStatus(conn: DbConnection, batchId: number) {
+  const rows = await conn.query<{ estimasi_patok: number; status: string; terjual: number }>(
     `SELECT kt.estimasi_patok, kt.status,
             COALESCE(SUM(CASE WHEN p.status_pesanan != 'dibatalkan' THEN p.jumlah_patok ELSE 0 END), 0) AS terjual
      FROM kelompok_tebar kt
@@ -46,7 +45,10 @@ async function syncBatchStatus(conn: import("mysql2/promise").PoolConnection, ba
   const sisa = normalizePatok(Number(r.estimasi_patok || 0) - Number(r.terjual || 0));
   const nextStatus = sisa <= 0.0005 ? "habis" : "aktif";
   if (nextStatus !== r.status) {
-    await conn.execute(`UPDATE kelompok_tebar SET status = ? WHERE id = ?`, [nextStatus, batchId]);
+    await conn.execute(
+      `UPDATE kelompok_tebar SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [nextStatus, batchId]
+    );
   }
 }
 
@@ -81,36 +83,36 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const pool = getPool();
-  const conn = await pool.getConnection();
+  let conn: DbConnection | null = null;
+  let inTx = false;
 
   try {
     const { id } = await context.params;
     const orderId = Number(id);
     if (!Number.isInteger(orderId) || orderId <= 0) {
-      conn.release();
       return NextResponse.json({ error: "ID pesanan tidak valid." }, { status: 400 });
     }
 
     const body = await req.json();
     const parsed = updatePesananSchema.safeParse(body);
     if (!parsed.success) {
-      conn.release();
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Data perubahan pesanan tidak valid." },
         { status: 400 }
       );
     }
 
+    conn = await getConnection();
     await conn.beginTransaction();
+    inTx = true;
 
-    const [existingRows] = await conn.query<RowDataPacket[]>(
+    const existingRows = await conn.query<DbRow>(
       `SELECT * FROM pesanan WHERE id = ? FOR UPDATE`,
       [orderId]
     );
     if (!existingRows.length) {
       await conn.rollback();
-      conn.release();
+      inTx = false;
       return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
     }
     const existing = existingRows[0];
@@ -119,23 +121,34 @@ export async function PUT(
     const targetBatchId = d.kelompok_tebar_id ?? Number(existing.kelompok_tebar_id);
     const oldBatchId = Number(existing.kelompok_tebar_id);
 
-    const [batchRows] = await conn.query<RowDataPacket[]>(
+    const batchRows = await conn.query<{
+      id: number;
+      varietas: string;
+      estimasi_patok: number;
+      biji_per_patok: number | null;
+    }>(
       `SELECT id, varietas, estimasi_patok, biji_per_patok FROM kelompok_tebar WHERE id = ? FOR UPDATE`,
       [targetBatchId]
     );
     if (!batchRows.length) {
       await conn.rollback();
-      conn.release();
+      inTx = false;
       return NextResponse.json({ error: "Kelompok tebar tujuan tidak ditemukan." }, { status: 404 });
     }
     const batch = batchRows[0];
 
-    const newSatuan = d.satuan_pilihan ?? existing.satuan_pilihan;
+    const newSatuan = (d.satuan_pilihan ?? existing.satuan_pilihan) as
+      | "1_patok"
+      | "1_2_patok"
+      | "1_3_patok"
+      | "1_4_patok"
+      | "custom_patok"
+      | "bijian";
     const newBijian =
       newSatuan === "bijian"
         ? d.jumlah_bijian !== undefined
           ? d.jumlah_bijian
-          : existing.jumlah_bijian
+          : (existing.jumlah_bijian as number | null)
         : null;
 
     let newJumlahPatok = Number(existing.jumlah_patok);
@@ -162,7 +175,7 @@ export async function PUT(
 
     // Cek ketersediaan stok jika pesanan tidak dibatalkan
     if (newStatusPesanan !== "dibatalkan" && newJumlahPatok > 0) {
-      const [usedRows] = await conn.query<RowDataPacket[]>(
+      const usedRows = await conn.query<{ terjual: number }>(
         `SELECT COALESCE(SUM(jumlah_patok), 0) AS terjual
          FROM pesanan
          WHERE kelompok_tebar_id = ? AND status_pesanan != 'dibatalkan' AND id != ?`,
@@ -174,7 +187,7 @@ export async function PUT(
 
       if (newJumlahPatok > sisaTersedia + 0.002) {
         await conn.rollback();
-        conn.release();
+        inTx = false;
         return NextResponse.json(
           {
             error: `Stok ${batch.varietas} tidak cukup. Tersedia: ${formatPatok(sisaTersedia)}, diminta: ${formatPatok(newJumlahPatok)}.`,
@@ -216,7 +229,8 @@ export async function PUT(
            tanggal_kirim = ?,
            metode_pengambilan = ?,
            status_pesanan = ?,
-           catatan = ?
+           catatan = ?,
+           updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
       [
         targetBatchId,
@@ -243,22 +257,27 @@ export async function PUT(
     }
 
     await conn.commit();
+    inTx = false;
     conn.release();
+    conn = null;
 
     const updated = await getPesananById(orderId);
     return NextResponse.json({ data: updated, message: "Pesanan berhasil diperbarui." });
   } catch (err) {
-    try {
-      await conn.rollback();
-    } catch {
-      // ignore
+    if (conn && inTx) {
+      try {
+        await conn.rollback();
+      } catch {
+        // ignore
+      }
     }
-    conn.release();
     const formatted = formatDbError(err);
     return NextResponse.json(
       { error: formatted.message, code: formatted.code },
       { status: formatted.status }
     );
+  } finally {
+    if (conn) conn.release();
   }
 }
 
@@ -266,25 +285,27 @@ export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const pool = getPool();
-  const conn = await pool.getConnection();
+  let conn: DbConnection | null = null;
+  let inTx = false;
 
   try {
     const { id } = await context.params;
     const orderId = Number(id);
     if (!Number.isInteger(orderId) || orderId <= 0) {
-      conn.release();
       return NextResponse.json({ error: "ID pesanan tidak valid." }, { status: 400 });
     }
 
+    conn = await getConnection();
     await conn.beginTransaction();
-    const [existingRows] = await conn.query<RowDataPacket[]>(
+    inTx = true;
+
+    const existingRows = await conn.query<{ kelompok_tebar_id: number }>(
       `SELECT kelompok_tebar_id FROM pesanan WHERE id = ? FOR UPDATE`,
       [orderId]
     );
     if (!existingRows.length) {
       await conn.rollback();
-      conn.release();
+      inTx = false;
       return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
     }
 
@@ -293,21 +314,26 @@ export async function DELETE(
     await syncBatchStatus(conn, batchId);
 
     await conn.commit();
+    inTx = false;
     conn.release();
+    conn = null;
 
     return NextResponse.json({ ok: true, message: "Pesanan berhasil dihapus dan stok dikembalikan." });
   } catch (err) {
-    try {
-      await conn.rollback();
-    } catch {
-      // ignore
+    if (conn && inTx) {
+      try {
+        await conn.rollback();
+      } catch {
+        // ignore
+      }
     }
-    conn.release();
     const formatted = formatDbError(err);
     return NextResponse.json(
       { error: formatted.message, code: formatted.code },
       { status: formatted.status }
     );
+  } finally {
+    if (conn) conn.release();
   }
 }
 

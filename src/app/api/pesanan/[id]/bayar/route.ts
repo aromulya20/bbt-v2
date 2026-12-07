@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
-import { formatDbError, getPool } from "@/lib/db";
+import { formatDbError, getConnection, type DbConnection } from "@/lib/db";
 import { getTodayISO } from "@/lib/format";
 import { getPesananById, listPembayaranByPesanan } from "@/lib/queries";
 
@@ -21,44 +20,50 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const pool = getPool();
-  const conn = await pool.getConnection();
+  let conn: DbConnection | null = null;
+  let inTx = false;
 
   try {
     const { id } = await context.params;
     const orderId = Number(id);
     if (!Number.isInteger(orderId) || orderId <= 0) {
-      conn.release();
       return NextResponse.json({ error: "ID pesanan tidak valid." }, { status: 400 });
     }
 
     const body = await req.json();
     const parsed = bayarSchema.safeParse(body);
     if (!parsed.success) {
-      conn.release();
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Data pembayaran tidak valid." },
         { status: 400 }
       );
     }
 
+    conn = await getConnection();
     await conn.beginTransaction();
+    inTx = true;
 
-    const [rows] = await conn.query<RowDataPacket[]>(
+    const rows = await conn.query<{
+      id: number;
+      harga_total: number;
+      total_dibayar: number;
+      status_bayar: string;
+      status_pesanan: string;
+    }>(
       `SELECT id, harga_total, total_dibayar, status_bayar, status_pesanan
        FROM pesanan WHERE id = ? FOR UPDATE`,
       [orderId]
     );
     if (!rows.length) {
       await conn.rollback();
-      conn.release();
+      inTx = false;
       return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
     }
 
     const order = rows[0];
     if (order.status_pesanan === "dibatalkan") {
       await conn.rollback();
-      conn.release();
+      inTx = false;
       return NextResponse.json(
         { error: "Pesanan yang dibatalkan tidak bisa menerima pembayaran." },
         { status: 400 }
@@ -71,14 +76,14 @@ export async function POST(
 
     if (sisa <= 0) {
       await conn.rollback();
-      conn.release();
+      inTx = false;
       return NextResponse.json({ error: "Pesanan ini sudah lunas." }, { status: 400 });
     }
 
     const jumlahBayar = Math.round(parsed.data.jumlah);
     if (jumlahBayar > sisa) {
       await conn.rollback();
-      conn.release();
+      inTx = false;
       return NextResponse.json(
         { error: `Nominal pembayaran melebihi sisa tagihan (Rp ${sisa.toLocaleString("id-ID")}).` },
         { status: 400 }
@@ -106,12 +111,14 @@ export async function POST(
     );
 
     await conn.execute(
-      `UPDATE pesanan SET total_dibayar = ?, status_bayar = ? WHERE id = ?`,
+      `UPDATE pesanan SET total_dibayar = ?, status_bayar = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [newTotalDibayar, nextStatusBayar, orderId]
     );
 
     await conn.commit();
+    inTx = false;
     conn.release();
+    conn = null;
 
     const [updatedOrder, pembayaran] = await Promise.all([
       getPesananById(orderId),
@@ -124,17 +131,20 @@ export async function POST(
       message: isNowLunas ? "Pembayaran lunas berhasil dicatat." : "Pembayaran berhasil ditambahkan.",
     });
   } catch (err) {
-    try {
-      await conn.rollback();
-    } catch {
-      // ignore
+    if (conn && inTx) {
+      try {
+        await conn.rollback();
+      } catch {
+        // ignore
+      }
     }
-    conn.release();
     const formatted = formatDbError(err);
     return NextResponse.json(
       { error: formatted.message, code: formatted.code },
       { status: formatted.status }
     );
+  } finally {
+    if (conn) conn.release();
   }
 }
 

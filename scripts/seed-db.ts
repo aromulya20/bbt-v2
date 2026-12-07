@@ -1,26 +1,22 @@
 import path from "node:path";
 import dotenv from "dotenv";
-import type { RowDataPacket } from "mysql2/promise";
-import { getPool } from "../src/lib/db";
+import { closePools, getConnection, getDbDialect, query } from "../src/lib/db";
 import { addDaysISO, getTodayISO } from "../src/lib/format";
 
 dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 async function seed() {
-  const pool = getPool();
   const today = getTodayISO();
 
-  const [existing] = await pool.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS cnt FROM kelompok_tebar"
-  );
+  const existing = await query<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM kelompok_tebar");
   if (Number(existing[0]?.cnt || 0) > 0) {
     console.log("Database sudah berisi data contoh. Lewati proses seed.");
-    await pool.end();
+    await closePools();
     return;
   }
 
-  const conn = await pool.getConnection();
+  const conn = await getConnection();
   try {
     await conn.beginTransaction();
 
@@ -31,7 +27,7 @@ async function seed() {
     const tglBatch4 = addDaysISO(today, -2); // Baru tebar 2 hari
 
     // 1. Kelompok Tebar
-    const [b1] = await conn.execute(
+    const b1 = await conn.execute(
       `INSERT INTO kelompok_tebar
         (kode_batch, tanggal_tebar, varietas, bobot_kg, kg_per_patok, estimasi_patok, biji_per_patok, lokasi_lahan, status, catatan)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aktif', ?)`,
@@ -47,9 +43,9 @@ async function seed() {
         "Benih IR 64 unggulan, rendaman 24 jam, kecambah merata.",
       ]
     );
-    const b1Id = (b1 as { insertId: number }).insertId;
+    const b1Id = b1.insertId;
 
-    const [b2] = await conn.execute(
+    const b2 = await conn.execute(
       `INSERT INTO kelompok_tebar
         (kode_batch, tanggal_tebar, varietas, bobot_kg, kg_per_patok, estimasi_patok, biji_per_patok, lokasi_lahan, status, catatan)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aktif', ?)`,
@@ -65,9 +61,9 @@ async function seed() {
         "Tahan wereng, siap daut minggu ini.",
       ]
     );
-    const b2Id = (b2 as { insertId: number }).insertId;
+    const b2Id = b2.insertId;
 
-    const [b3] = await conn.execute(
+    const b3 = await conn.execute(
       `INSERT INTO kelompok_tebar
         (kode_batch, tanggal_tebar, varietas, bobot_kg, kg_per_patok, estimasi_patok, biji_per_patok, lokasi_lahan, status, catatan)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aktif', ?)`,
@@ -83,9 +79,9 @@ async function seed() {
         "Pertumbuhan cepat, cocok untuk sawah irigasi.",
       ]
     );
-    const b3Id = (b3 as { insertId: number }).insertId;
+    const b3Id = b3.insertId;
 
-    const [b4] = await conn.execute(
+    const b4 = await conn.execute(
       `INSERT INTO kelompok_tebar
         (kode_batch, tanggal_tebar, varietas, bobot_kg, kg_per_patok, estimasi_patok, biji_per_patok, lokasi_lahan, status, catatan)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aktif', ?)`,
@@ -101,7 +97,7 @@ async function seed() {
         "Baru ditabur, pantau kelembapan air.",
       ]
     );
-    const b4Id = (b4 as { insertId: number }).insertId;
+    const b4Id = b4.insertId;
 
     // 2. Pesanan & Pembayaran
     const orders = [
@@ -296,7 +292,7 @@ async function seed() {
     ];
 
     for (const o of orders) {
-      const [res] = await conn.execute(
+      const res = await conn.execute(
         `INSERT INTO pesanan (
           kode_pesanan, kelompok_tebar_id, nama_pembeli, no_hp, alamat,
           satuan_pilihan, jumlah_patok, jumlah_bijian,
@@ -325,7 +321,7 @@ async function seed() {
           o.catatan,
         ]
       );
-      const pesananId = (res as { insertId: number }).insertId;
+      const pesananId = res.insertId;
 
       for (const pay of o.payments) {
         await conn.execute(
@@ -337,13 +333,13 @@ async function seed() {
     }
 
     await conn.commit();
-    console.log("Data contoh berhasil dimasukkan ke database MySQL!");
+    console.log(`Data contoh berhasil dimasukkan ke database (${getDbDialect()})!`);
   } catch (err) {
     await conn.rollback();
     throw err;
   } finally {
     conn.release();
-    await pool.end();
+    await closePools();
   }
 }
 

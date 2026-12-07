@@ -1,9 +1,8 @@
-import type { RowDataPacket } from "mysql2/promise";
-import { query } from "./db";
+import { query, type DbRow } from "./db";
 import { diffDays, getStatusUmur, getTodayISO, normalizePatok } from "./format";
 import type { KelompokTebar, Pembayaran, Pesanan } from "./types";
 
-interface RawBatchRow extends RowDataPacket {
+interface RawBatchRow extends DbRow {
   id: number;
   kode_batch: string;
   tanggal_tebar: string;
@@ -24,7 +23,7 @@ interface RawBatchRow extends RowDataPacket {
   total_dibayar: number;
 }
 
-interface RawOrderRow extends RowDataPacket {
+interface RawOrderRow extends DbRow {
   id: number;
   kode_pesanan: string;
   kelompok_tebar_id: number;
@@ -50,7 +49,7 @@ interface RawOrderRow extends RowDataPacket {
   tanggal_tebar?: string;
 }
 
-interface RawPaymentRow extends RowDataPacket {
+interface RawPaymentRow extends DbRow {
   id: number;
   pesanan_id: number;
   tanggal_bayar: string;
@@ -178,7 +177,9 @@ export async function listKelompokTebar(filters?: {
   const params: unknown[] = [];
 
   if (filters?.search?.trim()) {
-    where.push("(kt.varietas LIKE ? OR kt.kode_batch LIKE ? OR kt.lokasi_lahan LIKE ?)");
+    where.push(
+      "(LOWER(COALESCE(kt.varietas, '')) LIKE LOWER(?) OR LOWER(COALESCE(kt.kode_batch, '')) LIKE LOWER(?) OR LOWER(COALESCE(kt.lokasi_lahan, '')) LIKE LOWER(?))"
+    );
     const term = `%${filters.search.trim()}%`;
     params.push(term, term, term);
   }
@@ -191,7 +192,7 @@ export async function listKelompokTebar(filters?: {
     ORDER BY kt.tanggal_tebar DESC, kt.id DESC
   `;
 
-  const rows = await query<RawBatchRow[]>(sql, params);
+  const rows = await query<RawBatchRow>(sql, params);
   const todayISO = getTodayISO();
   let items = rows.map((r) => mapBatchRow(r, todayISO));
 
@@ -214,7 +215,7 @@ export async function getKelompokTebarById(id: number): Promise<KelompokTebar | 
     WHERE kt.id = ?
     GROUP BY kt.id
   `;
-  const rows = await query<RawBatchRow[]>(sql, [id]);
+  const rows = await query<RawBatchRow>(sql, [id]);
   if (!rows.length) return null;
   return mapBatchRow(rows[0]);
 }
@@ -248,7 +249,9 @@ export async function listPesanan(filters?: {
     params.push(filters.metode_pengambilan);
   }
   if (filters?.search?.trim()) {
-    where.push("(p.nama_pembeli LIKE ? OR p.kode_pesanan LIKE ? OR kt.varietas LIKE ? OR p.alamat LIKE ?)");
+    where.push(
+      "(LOWER(COALESCE(p.nama_pembeli, '')) LIKE LOWER(?) OR LOWER(COALESCE(p.kode_pesanan, '')) LIKE LOWER(?) OR LOWER(COALESCE(kt.varietas, '')) LIKE LOWER(?) OR LOWER(COALESCE(p.alamat, '')) LIKE LOWER(?))"
+    );
     const term = `%${filters.search.trim()}%`;
     params.push(term, term, term, term);
   }
@@ -274,7 +277,7 @@ export async function listPesanan(filters?: {
     ORDER BY p.tanggal_daut ASC, p.id DESC
   `;
 
-  const rows = await query<RawOrderRow[]>(sql, params);
+  const rows = await query<RawOrderRow>(sql, params);
   const todayISO = getTodayISO();
   return rows.map((r) => mapOrderRow(r, todayISO));
 }
@@ -290,13 +293,13 @@ export async function getPesananById(id: number): Promise<Pesanan | null> {
     JOIN kelompok_tebar kt ON kt.id = p.kelompok_tebar_id
     WHERE p.id = ?
   `;
-  const rows = await query<RawOrderRow[]>(sql, [id]);
+  const rows = await query<RawOrderRow>(sql, [id]);
   if (!rows.length) return null;
   return mapOrderRow(rows[0]);
 }
 
 export async function listPembayaranByPesanan(pesananId: number): Promise<Pembayaran[]> {
-  const rows = await query<RawPaymentRow[]>(
+  const rows = await query<RawPaymentRow>(
     `
     SELECT pb.*, p.kode_pesanan, p.nama_pembeli, kt.varietas
     FROM pembayaran pb
@@ -313,7 +316,7 @@ export async function listPembayaranByPesanan(pesananId: number): Promise<Pembay
 export async function generateKodeBatch(tanggalTebar: string): Promise<string> {
   const compact = tanggalTebar.replace(/-/g, "");
   const prefix = `TBR-${compact}-`;
-  const rows = await query<RowDataPacket[]>(
+  const rows = await query<{ cnt: number }>(
     `SELECT COUNT(*) AS cnt FROM kelompok_tebar WHERE kode_batch LIKE ?`,
     [`${prefix}%`]
   );
@@ -324,7 +327,7 @@ export async function generateKodeBatch(tanggalTebar: string): Promise<string> {
 export async function generateKodePesanan(tanggalPesan: string): Promise<string> {
   const compact = tanggalPesan.replace(/-/g, "");
   const prefix = `PSN-${compact}-`;
-  const rows = await query<RowDataPacket[]>(
+  const rows = await query<{ cnt: number }>(
     `SELECT COUNT(*) AS cnt FROM pesanan WHERE kode_pesanan LIKE ?`,
     [`${prefix}%`]
   );

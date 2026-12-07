@@ -103,7 +103,8 @@ export async function PUT(
            biji_per_patok = ?,
            lokasi_lahan = ?,
            status = ?,
-           catatan = ?
+           catatan = ?,
+           updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
       [
         d.tanggal_tebar ?? existing.tanggal_tebar,

@@ -29,10 +29,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     checked: boolean;
     ok: boolean;
     initialized: boolean;
+    dialect?: "postgres" | "mysql";
     error?: string;
   }>({ checked: false, ok: true, initialized: true });
   const [settingUp, setSettingUp] = useState(false);
   const [setupMessage, setSetupMessage] = useState<string | null>(null);
+
+  const dbLabel =
+    dbState.dialect === "postgres"
+      ? "PostgreSQL"
+      : dbState.dialect === "mysql"
+        ? "MySQL"
+        : "Database";
 
   const checkHealth = async () => {
     try {
@@ -42,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         checked: true,
         ok: Boolean(data.ok),
         initialized: Boolean(data.initialized),
+        dialect: data.dialect,
         error: data.error,
       });
     } catch {
@@ -65,7 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/setup", { method: "POST" });
       const data = await res.json();
       if (res.ok && data.ok) {
-        setSetupMessage("Tabel MySQL berhasil dibuat! Memuat ulang halaman...");
+        setSetupMessage(`Tabel ${dbLabel} berhasil dibuat! Memuat ulang halaman...`);
         await checkHealth();
         window.location.reload();
       } else {
@@ -119,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-emerald-100/80 font-medium">
                 <Database className="w-3.5 h-3.5" />
-                MySQL Status
+                {dbLabel} Status
               </span>
               {dbState.checked ? (
                 dbState.ok && dbState.initialized ? (
@@ -172,8 +181,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="text-sm">
                     <div className="font-semibold">
                       {dbState.ok
-                        ? "Tabel database MySQL belum diinisialisasi"
-                        : "Koneksi MySQL belum siap"}
+                        ? `Tabel database ${dbLabel} belum diinisialisasi`
+                        : `Koneksi ${dbLabel} belum siap`}
                     </div>
                     <p className="text-amber-800 mt-0.5 text-xs sm:text-sm">
                       {dbState.error ||

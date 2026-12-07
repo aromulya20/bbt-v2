@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import type { RowDataPacket } from "mysql2/promise";
 import { formatDbError, query } from "@/lib/db";
 import { addDaysISO, getTodayISO, normalizePatok } from "@/lib/format";
 import { listKelompokTebar, listPesanan } from "@/lib/queries";
@@ -20,27 +19,27 @@ export async function GET() {
       await Promise.all([
         listKelompokTebar(),
         listPesanan(),
-        query<RowDataPacket[]>(
+        query<{ total: number }>(
           `SELECT COALESCE(SUM(pb.jumlah), 0) AS total
            FROM pembayaran pb
            JOIN pesanan p ON p.id = pb.pesanan_id
            WHERE p.status_pesanan != 'dibatalkan' AND pb.tanggal_bayar = ?`,
           [today]
         ),
-        query<RowDataPacket[]>(
+        query<{ total: number }>(
           `SELECT COALESCE(SUM(pb.jumlah), 0) AS total
            FROM pembayaran pb
            JOIN pesanan p ON p.id = pb.pesanan_id
            WHERE p.status_pesanan != 'dibatalkan' AND pb.tanggal_bayar BETWEEN ? AND ?`,
           [monthStart, monthEnd]
         ),
-        query<RowDataPacket[]>(
+        query<{ total: number }>(
           `SELECT COALESCE(SUM(harga_total), 0) AS total
            FROM pesanan
            WHERE status_pesanan != 'dibatalkan' AND tanggal_pesan BETWEEN ? AND ?`,
           [monthStart, monthEnd]
         ),
-        query<RowDataPacket[]>(
+        query<{ total: number }>(
           `SELECT COALESCE(SUM(GREATEST(0, harga_total - total_dibayar)), 0) AS total
            FROM pesanan
            WHERE status_pesanan != 'dibatalkan' AND status_bayar != 'lunas'`

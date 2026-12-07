@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { RowDataPacket } from "mysql2/promise";
-import { formatDbError, query } from "@/lib/db";
+import { formatDbError, query, type DbRow } from "@/lib/db";
 import { addDaysISO, getTodayISO, normalizePatok } from "@/lib/format";
 import { mapOrderRow, mapPaymentRow } from "@/lib/queries";
 import type { LaporanPeriodItem, LaporanResponse } from "@/lib/types";
@@ -111,7 +110,7 @@ export async function GET(req: NextRequest) {
     }
 
     const [paymentRows, orderRows, piutangAllRows] = await Promise.all([
-      query<RowDataPacket[]>(
+      query<DbRow>(
         `SELECT pb.*, p.kode_pesanan, p.nama_pembeli, kt.varietas
          FROM pembayaran pb
          JOIN pesanan p ON p.id = pb.pesanan_id
@@ -121,7 +120,7 @@ export async function GET(req: NextRequest) {
          ORDER BY pb.tanggal_bayar DESC, pb.id DESC`,
         [startDate, endDate]
       ),
-      query<RowDataPacket[]>(
+      query<DbRow>(
         `SELECT p.*, kt.kode_batch, kt.varietas, kt.tanggal_tebar
          FROM pesanan p
          JOIN kelompok_tebar kt ON kt.id = p.kelompok_tebar_id
@@ -130,7 +129,7 @@ export async function GET(req: NextRequest) {
          ORDER BY p.tanggal_pesan DESC, p.id DESC`,
         [startDate, endDate]
       ),
-      query<RowDataPacket[]>(
+      query<{ total: number }>(
         `SELECT COALESCE(SUM(GREATEST(0, harga_total - total_dibayar)), 0) AS total
          FROM pesanan
          WHERE status_pesanan != 'dibatalkan' AND status_bayar != 'lunas'`
