@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Calendar,
   Edit3,
   Eye,
@@ -20,6 +21,7 @@ import {
   getLabelStatusUmur,
 } from "@/lib/format";
 import type { KelompokTebar } from "@/lib/types";
+import { Modal } from "@/components/Modal";
 import { TebarFormModal } from "@/components/TebarFormModal";
 import { BatchDetailModal } from "@/components/BatchDetailModal";
 import { PesananFormModal } from "@/components/PesananFormModal";
@@ -36,6 +38,9 @@ export default function TebarPage() {
   const [detailId, setDetailId] = useState<number | null>(null);
   const [orderBatchId, setOrderBatchId] = useState<number | null>(null);
   const [openOrderModal, setOpenOrderModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<KelompokTebar | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadBatches = useCallback(async () => {
     setLoading(true);
@@ -62,21 +67,29 @@ export default function TebarPage() {
     loadBatches();
   }, [loadBatches]);
 
-  const handleDelete = async (batch: KelompokTebar) => {
-    if (
-      !window.confirm(
-        `Hapus kelompok tebar ${batch.varietas} (${formatTanggalIndo(batch.tanggal_tebar, true)})?`
-      )
-    ) {
-      return;
+  const handleDelete = (batch: KelompokTebar) => {
+    setDeleteError(null);
+    setDeleteTarget(batch);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/tebar/${deleteTarget.id}?force=true`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok) {
+        setDeleteError(json.error || "Gagal menghapus kelompok tebar.");
+        return;
+      }
+      setDeleteTarget(null);
+      loadBatches();
+    } catch {
+      setDeleteError("Gagal terhubung ke server saat menghapus.");
+    } finally {
+      setDeleting(false);
     }
-    const res = await fetch(`/api/tebar/${batch.id}`, { method: "DELETE" });
-    const json = await res.json();
-    if (!res.ok) {
-      window.alert(json.error || "Gagal menghapus kelompok tebar.");
-      return;
-    }
-    loadBatches();
   };
 
   const handleMarkSelesai = async (batch: KelompokTebar) => {
@@ -331,9 +344,10 @@ export default function TebarPage() {
                         type="button"
                         onClick={() => handleDelete(b)}
                         aria-label="Hapus kelompok"
-                        className="p-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50 inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
+                        Hapus
                       </button>
                     </div>
                   </div>
@@ -359,6 +373,7 @@ export default function TebarPage() {
           setOrderBatchId(id);
           setOpenOrderModal(true);
         }}
+        onDeleted={loadBatches}
       />
 
       <PesananFormModal
@@ -368,6 +383,72 @@ export default function TebarPage() {
         batches={batches}
         defaultBatchId={orderBatchId}
       />
+
+      <Modal
+        open={deleteTarget !== null}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        title="Hapus Kelompok Tebar Benih?"
+        subtitle={
+          deleteTarget
+            ? `Benih ${deleteTarget.varietas} • Tebar ${formatTanggalIndo(deleteTarget.tanggal_tebar, true)}`
+            : undefined
+        }
+        size="md"
+      >
+        {deleteTarget && (
+          <div className="space-y-4">
+            {deleteError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+                {deleteError}
+              </div>
+            )}
+
+            {deleteTarget.jumlah_pesanan > 0 ? (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold">
+                    Kelompok tebar ini memiliki {deleteTarget.jumlah_pesanan} pesanan terkait!
+                  </div>
+                  <p className="mt-1 text-amber-900">
+                    Jika Anda melanjutkan hapus, data bibit beserta seluruh pesanan dan riwayat
+                    pembayarannya pada kelompok ini akan <strong>ikut terhapus permanen</strong>.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-[#3a5042]">
+                Yakin ingin menghapus data tebar <strong>Benih {deleteTarget.varietas}</strong> (
+                {deleteTarget.kode_batch})? Data yang sudah dihapus tidak dapat dikembalikan.
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#e8efe3]">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl border border-[#d6e1cf] text-sm font-semibold text-[#3a5042] hover:bg-slate-50 cursor-pointer disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDelete}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Trash2 className="w-4 h-4" />
+                {deleting
+                  ? "Menghapus..."
+                  : deleteTarget.jumlah_pesanan > 0
+                    ? "Hapus Bibit & Pesanannya"
+                    : "Ya, Hapus Bibit"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

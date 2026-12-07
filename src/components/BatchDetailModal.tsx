@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Calendar, Plus, Sprout, Store, Truck, MapPin } from "lucide-react";
+import { AlertTriangle, Calendar, Plus, Sprout, Store, Trash2, Truck, MapPin } from "lucide-react";
 import { Modal } from "./Modal";
 import {
   formatJumlahPesanan,
@@ -18,6 +18,7 @@ interface BatchDetailModalProps {
   batchId: number | null;
   onAddOrder: (batchId: number) => void;
   onPayOrder?: (order: Pesanan) => void;
+  onDeleted?: () => void;
 }
 
 export function BatchDetailModal({
@@ -26,14 +27,20 @@ export function BatchDetailModal({
   batchId,
   onAddOrder,
   onPayOrder,
+  onDeleted,
 }: BatchDetailModalProps) {
   const [batch, setBatch] = useState<KelompokTebar | null>(null);
   const [orders, setOrders] = useState<Pesanan[]>([]);
   const [loading, setLoading] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open || !batchId) return;
     setLoading(true);
+    setConfirmingDelete(false);
+    setDeleteError(null);
     fetch(`/api/tebar/${batchId}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((json) => {
@@ -43,6 +50,27 @@ export function BatchDetailModal({
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [open, batchId]);
+
+  const handleConfirmDelete = async () => {
+    if (!batch) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/tebar/${batch.id}?force=true`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok) {
+        setDeleteError(json.error || "Gagal menghapus kelompok tebar.");
+        return;
+      }
+      setConfirmingDelete(false);
+      onClose();
+      onDeleted?.();
+    } catch {
+      setDeleteError("Gagal terhubung ke server saat menghapus.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <Modal
@@ -239,6 +267,58 @@ export function BatchDetailModal({
               </div>
             )}
           </div>
+          {/* Hapus Kelompok Tebar */}
+          {onDeleted && (
+            <div className="pt-4 border-t border-[#e8efe3]">
+              {deleteError && (
+                <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+                  {deleteError}
+                </div>
+              )}
+              {!confirmingDelete ? (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDelete(true)}
+                    className="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Hapus Kelompok Tebar Ini
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 space-y-3">
+                  <div className="flex items-start gap-2 text-xs text-rose-900">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>
+                      {batch.jumlah_pesanan > 0
+                        ? `Kelompok tebar ini punya ${batch.jumlah_pesanan} pesanan terkait. Yakin hapus bibit beserta seluruh pesanannya?`
+                        : `Yakin hapus kelompok tebar Benih ${batch.varietas}? Data tidak dapat dikembalikan.`}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => setConfirmingDelete(false)}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={handleConfirmDelete}
+                      className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      {deleting ? "Menghapus..." : "Ya, Hapus Permanen"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </Modal>

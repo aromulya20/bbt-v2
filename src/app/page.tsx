@@ -621,6 +621,7 @@ export default function DashboardPage() {
         batchId={detailBatchId}
         onAddOrder={(id) => openOrderForBatch(id)}
         onPayOrder={(order) => setBayarOrder(order)}
+        onDeleted={loadData}
       />
 
       <BayarModal

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiSession, unauthorizedResponse } from "@/lib/auth";
-import { execute, formatDbError } from "@/lib/db";
+import { execute, formatDbError, getConnection, type DbConnection } from "@/lib/db";
 import { normalizePatok } from "@/lib/format";
 import { getKelompokTebarById, listPesanan } from "@/lib/queries";
 
@@ -145,6 +145,9 @@ export async function DELETE(
   const session = await getApiSession(req);
   if (!session) return unauthorizedResponse();
 
+  let conn: DbConnection | null = null;
+  let inTx = false;
+
   try {
     const { id } = await context.params;
     const batchId = Number(id);
@@ -152,17 +155,78 @@ export async function DELETE(
       return NextResponse.json({ error: "ID kelompok tebar tidak valid." }, { status: 400 });
     }
 
-    const res = await execute("DELETE FROM kelompok_tebar WHERE id = ?", [batchId]);
-    if (res.affectedRows === 0) {
+    const { searchParams } = new URL(req.url);
+    const force = searchParams.get("force") === "true" || searchParams.get("force") === "1";
+
+    conn = await getConnection();
+    await conn.beginTransaction();
+    inTx = true;
+
+    const existingRows = await conn.query<{ id: number }>(
+      "SELECT id FROM kelompok_tebar WHERE id = ? FOR UPDATE",
+      [batchId]
+    );
+    if (!existingRows.length) {
+      await conn.rollback();
+      inTx = false;
       return NextResponse.json({ error: "Kelompok tebar tidak ditemukan." }, { status: 404 });
     }
-    return NextResponse.json({ ok: true, message: "Kelompok tebar berhasil dihapus." });
+
+    const orderCountRows = await conn.query<{ cnt: number; active_cnt: number }>(
+      `SELECT
+         COUNT(*) AS cnt,
+         COUNT(CASE WHEN status_pesanan != 'dibatalkan' THEN 1 END) AS active_cnt
+       FROM pesanan
+       WHERE kelompok_tebar_id = ?`,
+      [batchId]
+    );
+    const totalOrders = Number(orderCountRows[0]?.cnt || 0);
+    const activeOrders = Number(orderCountRows[0]?.active_cnt || 0);
+
+    if (activeOrders > 0 && !force) {
+      await conn.rollback();
+      inTx = false;
+      return NextResponse.json(
+        {
+          error: `Kelompok tebar ini masih memiliki ${activeOrders} pesanan terkait. Konfirmasi hapus paksa untuk menghapus bibit beserta pesanan terkaitnya.`,
+          hasOrders: true,
+          orderCount: activeOrders,
+        },
+        { status: 409 }
+      );
+    }
+
+    // Hapus pesanan terkait (otomatis cascade menghapus riwayat pembayaran) jika force=true atau hanya tersisa pesanan dibatalkan
+    if (totalOrders > 0) {
+      await conn.execute("DELETE FROM pesanan WHERE kelompok_tebar_id = ?", [batchId]);
+    }
+
+    await conn.execute("DELETE FROM kelompok_tebar WHERE id = ?", [batchId]);
+    await conn.commit();
+    inTx = false;
+
+    return NextResponse.json({
+      ok: true,
+      message:
+        totalOrders > 0
+          ? `Kelompok tebar dan ${totalOrders} pesanan terkait berhasil dihapus.`
+          : "Kelompok tebar berhasil dihapus.",
+    });
   } catch (err) {
+    if (conn && inTx) {
+      try {
+        await conn.rollback();
+      } catch {
+        // ignore rollback error
+      }
+    }
     const formatted = formatDbError(err);
     return NextResponse.json(
       { error: formatted.message, code: formatted.code },
       { status: formatted.status }
     );
+  } finally {
+    if (conn) conn.release();
   }
 }
 
