@@ -82,7 +82,7 @@ export default function DashboardPage() {
   const filteredBatches = useMemo(() => {
     return batches.filter((b) => {
       if (filter === "tersedia" && !(b.status === "aktif" && b.sisa_patok > 0.0005)) return false;
-      if (filter === "siap_daut" && !(b.status !== "selesai" && b.umur_hari >= 14)) return false;
+      if (filter === "siap_daut" && !(b.status !== "selesai" && b.umur_hari >= 20)) return false;
       if (filter === "habis" && b.status !== "habis") return false;
       if (search.trim()) {
         const q = search.toLowerCase();
@@ -250,7 +250,7 @@ export default function DashboardPage() {
               },
               {
                 key: "siap_daut",
-                label: `Siap Daut ≥14 hr (${batches.filter((b) => b.status !== "selesai" && b.umur_hari >= 14).length})`,
+                label: `Siap Daut ≥20 hr (${batches.filter((b) => b.status !== "selesai" && b.umur_hari >= 20).length})`,
               },
               {
                 key: "habis",

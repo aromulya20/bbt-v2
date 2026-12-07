@@ -105,8 +105,8 @@ export function PesananFormModal({
       setMetodeBayar("tunai");
 
       const suggestedDaut =
-        preferred && preferred.umur_hari < 17
-          ? addDaysISO(preferred.tanggal_tebar, 17)
+        preferred && preferred.umur_hari < 20
+          ? addDaysISO(preferred.tanggal_tebar, 20)
           : addDaysISO(today, 1);
       setTanggalDaut(suggestedDaut);
       setTanggalKirim(suggestedDaut);

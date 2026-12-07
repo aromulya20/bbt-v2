@@ -9,7 +9,7 @@ Sistem manajemen stok benih padi yang **ringan, cepat, responsif (mobile-first &
    - Progress bar penyerapan stok, umur bibit otomatis (HSS), preview pembeli terbaru, dan jadwal daut/kirim 7 hari ke depan.
 2. **Pencatatan Tebar Benih & Hitung Umur Bibit (`/tebar`)**
    - Catat tanggal tebar, varietas benih, bobot (kg), kebutuhan kg per 1 patok, konversi bijian/patok (opsional), dan lokasi petak.
-   - Menghitung otomatis **umur bibit (HSS)**, status kesiapan (*Masa Semai*, *Siap Daut*, *Segera Daut*), perkiraan rentang tanggal siap daut (15–20 hari), dan estimasi total stok patok.
+   - Menghitung otomatis **umur bibit (HSS)**, status kesiapan (*Masa Semai*, *Siap Daut*, *Segera Daut*), perkiraan tanggal siap daut (usia 20 hari), dan estimasi total stok patok.
 3. **Pesanan Pembelian (`/pesanan`)**
    - Input nama pembeli, no. HP & alamat (opsional), pilih kelompok tebar sumber stok.
    - Dropdown luas lahan: **1 Patok**, **½ Patok**, **⅓ Patok**, **¼ Patok**, **Patok Lainnya (angka bebas, misal 2 / 1.5)**, dan **Bijian (isi angka)**.

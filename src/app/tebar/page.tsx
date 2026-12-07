@@ -105,7 +105,7 @@ export default function TebarPage() {
   const totalBobot = batches.reduce((s, b) => s + b.bobot_kg, 0);
   const totalEstimasi = batches.reduce((s, b) => s + b.estimasi_patok, 0);
   const totalSisa = batches.reduce((s, b) => s + b.sisa_patok, 0);
-  const countSiapDaut = batches.filter((b) => b.status !== "selesai" && b.umur_hari >= 14).length;
+  const countSiapDaut = batches.filter((b) => b.status !== "selesai" && b.umur_hari >= 20).length;
 
   return (
     <div className="space-y-6">
@@ -155,11 +155,11 @@ export default function TebarPage() {
           <div className="text-xs text-[#667a6e]">Siap dipesan pembeli</div>
         </div>
         <div className="rounded-2xl bg-white border border-[#e2eadc] p-4">
-          <div className="text-xs text-[#586e60] font-medium">Bibit Siap Daut (≥14 hr)</div>
+          <div className="text-xs text-[#586e60] font-medium">Bibit Siap Daut (≥20 hr)</div>
           <div className="text-xl font-extrabold text-amber-700 tabular-nums mt-1">
             {countSiapDaut} kelompok
           </div>
-          <div className="text-xs text-[#667a6e]">Ideal daut umur 15–22 hari</div>
+          <div className="text-xs text-[#667a6e]">Siap daut mulai umur 20 hari</div>
         </div>
       </div>
 
@@ -169,7 +169,7 @@ export default function TebarPage() {
           {[
             { key: "semua", label: "Semua" },
             { key: "tersedia", label: "Tersedia" },
-            { key: "siap_daut", label: "Siap Daut (≥14 hr)" },
+            { key: "siap_daut", label: "Siap Daut (≥20 hr)" },
             { key: "habis", label: "Habis" },
             { key: "selesai", label: "Selesai" },
           ].map((f) => (
@@ -223,8 +223,7 @@ export default function TebarPage() {
       ) : (
         <div className="space-y-3">
           {batches.map((b) => {
-            const estimasiDautAwal = addDaysISO(b.tanggal_tebar, 15);
-            const estimasiDautAkhir = addDaysISO(b.tanggal_tebar, 20);
+            const estimasiSiapDaut = addDaysISO(b.tanggal_tebar, 20);
             const ageColor =
               b.status_umur === "siap_daut"
                 ? "bg-amber-100 text-amber-900 border-amber-200"
@@ -263,11 +262,8 @@ export default function TebarPage() {
                         Tgl Tebar: <strong>{formatTanggalIndo(b.tanggal_tebar)}</strong>
                       </span>
                       <span>
-                        Perkiraan Siap Daut:{" "}
-                        <strong>
-                          {formatTanggalIndo(estimasiDautAwal, true)} –{" "}
-                          {formatTanggalIndo(estimasiDautAkhir, true)}
-                        </strong>
+                        Perkiraan Siap Daut (20 hr):{" "}
+                        <strong>{formatTanggalIndo(estimasiSiapDaut, true)}</strong>
                       </span>
                       {b.lokasi_lahan && (
                         <span className="inline-flex items-center gap-1">

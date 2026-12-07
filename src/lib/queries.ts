@@ -200,7 +200,7 @@ export async function listKelompokTebar(filters?: {
     if (filters.status === "tersedia") {
       items = items.filter((b) => b.status === "aktif" && b.sisa_patok > 0.0005);
     } else if (filters.status === "siap_daut") {
-      items = items.filter((b) => b.status !== "selesai" && b.umur_hari >= 14);
+      items = items.filter((b) => b.status !== "selesai" && b.umur_hari >= 20);
     } else {
       items = items.filter((b) => b.status === filters.status);
     }

@@ -66,8 +66,7 @@ export function TebarFormModal({
   const kgPatokNum = Number(kgPerPatok) || 0;
   const estimasiPatok = bobotNum > 0 && kgPatokNum > 0 ? bobotNum / kgPatokNum : 0;
   const umurHari = tanggalTebar ? Math.max(0, diffDays(tanggalTebar, today)) : 0;
-  const tglSiapAwal = tanggalTebar ? addDaysISO(tanggalTebar, 15) : "";
-  const tglSiapAkhir = tanggalTebar ? addDaysISO(tanggalTebar, 20) : "";
+  const tglSiapDaut = tanggalTebar ? addDaysISO(tanggalTebar, 20) : "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -251,11 +250,9 @@ export function TebarFormModal({
               <div className="text-xs text-[#586e60]">Perkiraan Siap Daut</div>
               <div className="text-xs font-bold text-amber-800 mt-1 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 shrink-0" />
-                <span>{tglSiapAwal ? formatTanggalIndo(tglSiapAwal, true) : "-"}</span>
+                <span>{tglSiapDaut ? formatTanggalIndo(tglSiapDaut, true) : "-"}</span>
               </div>
-              <div className="text-xs text-[#667a6e] mt-0.5">
-                s/d {tglSiapAkhir ? formatTanggalIndo(tglSiapAkhir, true) : "-"} (15–20 hr)
-              </div>
+              <div className="text-xs text-[#667a6e] mt-0.5">Usia 20 hari (HSS)</div>
             </div>
           </div>
         </div>

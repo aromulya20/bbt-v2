@@ -33,9 +33,11 @@ export function addDaysISO(dateISO: string, days: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+export const UMUR_SIAP_DAUT = 20;
+
 export function getStatusUmur(umurHari: number): "muda" | "siap_daut" | "segera_daut" {
-  if (umurHari < 14) return "muda";
-  if (umurHari <= 22) return "siap_daut";
+  if (umurHari < UMUR_SIAP_DAUT) return "muda";
+  if (umurHari <= 25) return "siap_daut";
   return "segera_daut";
 }
 

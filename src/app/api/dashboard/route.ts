@@ -98,7 +98,7 @@ export async function GET(req: NextRequest) {
       kas_masuk_bulan_ini: Number(payMonthRows[0]?.total || 0),
       omzet_bulan_ini: Number(omzetMonthRows[0]?.total || 0),
       total_piutang: Number(piutangRows[0]?.total || 0),
-      batch_siap_daut: activeBatches.filter((b) => b.umur_hari >= 14 && b.sisa_patok > 0.0005)
+      batch_siap_daut: activeBatches.filter((b) => b.umur_hari >= 20 && b.sisa_patok > 0.0005)
         .length,
     };
 
