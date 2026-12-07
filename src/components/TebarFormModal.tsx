@@ -178,8 +178,9 @@ export function TebarFormModal({
             </label>
             <input
               type="number"
-              step="0.5"
-              min="0.5"
+              inputMode="decimal"
+              step="any"
+              min="0.1"
               required
               value={bobotKg}
               onChange={(e) => setBobotKg(e.target.value)}
@@ -194,8 +195,9 @@ export function TebarFormModal({
             </label>
             <input
               type="number"
-              step="0.5"
-              min="0.5"
+              inputMode="decimal"
+              step="any"
+              min="0.1"
               required
               value={kgPerPatok}
               onChange={(e) => setKgPerPatok(e.target.value)}

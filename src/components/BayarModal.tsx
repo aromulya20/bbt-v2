@@ -126,10 +126,11 @@ export function BayarModal({ open, onClose, onSuccess, pesanan }: BayarModalProp
               </div>
               <input
                 type="number"
+                inputMode="numeric"
                 required
                 min="1"
                 max={pesanan.sisa_bayar}
-                step="1000"
+                step="1"
                 value={jumlah}
                 onChange={(e) => setJumlah(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#d6e1cf] bg-white text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"

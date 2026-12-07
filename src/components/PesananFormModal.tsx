@@ -350,8 +350,9 @@ export function PesananFormModal({
                 </label>
                 <input
                   type="number"
-                  step="0.25"
-                  min="0.1"
+                  inputMode="decimal"
+                  step="any"
+                  min="0.01"
                   required
                   value={customPatok}
                   onChange={(e) => setCustomPatok(e.target.value)}
@@ -398,7 +399,8 @@ export function PesananFormModal({
                 </label>
                 <input
                   type="number"
-                  step="0.01"
+                  inputMode="decimal"
+                  step="any"
                   min="0"
                   value={patokSetaraBijian}
                   onChange={(e) => setPatokSetaraBijian(e.target.value)}
@@ -442,8 +444,9 @@ export function PesananFormModal({
               </label>
               <input
                 type="number"
+                inputMode="numeric"
                 min="0"
-                step="1000"
+                step="1"
                 required
                 placeholder="Contoh: 350000"
                 value={hargaTotal}
@@ -473,8 +476,9 @@ export function PesananFormModal({
                 </div>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min="0"
-                  step="1000"
+                  step="1"
                   disabled={bayarLunas}
                   placeholder="0 jika belum bayar / isi nominal DP"
                   value={bayarLunas ? hargaTotal : dpAwal}
