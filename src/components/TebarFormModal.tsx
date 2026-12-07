@@ -152,7 +152,7 @@ export function TebarFormModal({
 
         {/* Pilihan Cepat Varietas */}
         <div>
-          <div className="text-[11px] font-medium text-[#5c7163] mb-1.5">Pilih cepat varietas:</div>
+          <div className="text-xs font-medium text-[#5c7163] mb-1.5">Pilih cepat varietas:</div>
           <div className="flex flex-wrap gap-1.5">
             {VARIETAS_SUGGESTIONS.map((v) => (
               <button
@@ -229,29 +229,29 @@ export function TebarFormModal({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-white rounded-xl p-3 border border-emerald-200/70">
-              <div className="text-[11px] text-[#586e60]">Estimasi Total Stok</div>
+              <div className="text-xs text-[#586e60]">Estimasi Total Stok</div>
               <div className="text-lg font-extrabold text-emerald-800 tabular-nums mt-0.5">
                 {estimasiPatok > 0 ? formatPatok(estimasiPatok) : "-"}
               </div>
-              <div className="text-[11px] text-[#667a6e] mt-0.5 tabular-nums">
+              <div className="text-xs text-[#667a6e] mt-0.5 tabular-nums">
                 {bobotNum} kg ÷ {kgPatokNum} kg/patok
               </div>
             </div>
             <div className="bg-white rounded-xl p-3 border border-emerald-200/70">
-              <div className="text-[11px] text-[#586e60]">Umur Bibit Saat Ini</div>
+              <div className="text-xs text-[#586e60]">Umur Bibit Saat Ini</div>
               <div className="text-lg font-extrabold text-[#14261c] tabular-nums mt-0.5 flex items-center gap-1.5">
                 <Sprout className="w-4 h-4 text-emerald-600" />
                 {umurHari} hari
               </div>
-              <div className="text-[11px] text-[#667a6e] mt-0.5">Hari Setelah Semai (HSS)</div>
+              <div className="text-xs text-[#667a6e] mt-0.5">Hari Setelah Semai (HSS)</div>
             </div>
             <div className="bg-white rounded-xl p-3 border border-emerald-200/70">
-              <div className="text-[11px] text-[#586e60]">Perkiraan Siap Daut</div>
+              <div className="text-xs text-[#586e60]">Perkiraan Siap Daut</div>
               <div className="text-xs font-bold text-amber-800 mt-1 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 shrink-0" />
                 <span>{tglSiapAwal ? formatTanggalIndo(tglSiapAwal, true) : "-"}</span>
               </div>
-              <div className="text-[11px] text-[#667a6e] mt-0.5">
+              <div className="text-xs text-[#667a6e] mt-0.5">
                 s/d {tglSiapAkhir ? formatTanggalIndo(tglSiapAkhir, true) : "-"} (15–20 hr)
               </div>
             </div>

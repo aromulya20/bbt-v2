@@ -411,7 +411,7 @@ export function PesananFormModal({
                 />
               </div>
               <div className="flex items-end">
-                <p className="text-[11px] text-[#5c7163] leading-relaxed">
+                <p className="text-xs text-[#5c7163] leading-relaxed">
                   {selectedBatch?.biji_per_patok
                     ? `Kelompok tebar ini punya konversi 1 patok = ${selectedBatch.biji_per_patok} bijian. Estimasi potong stok: ${formatPatok(estimatedPatokOrder)}.`
                     : "Isi angka jika ingin memotong estimasi stok patok, atau kosongkan agar tercatat khusus sebagai penjualan bijian."}
@@ -489,7 +489,7 @@ export function PesananFormModal({
                   <strong className="text-emerald-700 tabular-nums">
                     {formatRupiah(initialData.total_dibayar)}
                   </strong>
-                  <div className="text-[11px] text-[#667a6e] mt-0.5">
+                  <div className="text-xs text-[#667a6e] mt-0.5">
                     Untuk tambah pembayaran/pelunasan gunakan tombol &quot;Bayar / Lunasi&quot;.
                   </div>
                 </div>
@@ -550,7 +550,7 @@ export function PesananFormModal({
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#d6e1cf] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
             />
             {umurSaatDaut !== null && (
-              <div className="text-[11px] text-emerald-700 font-medium mt-1">
+              <div className="text-xs text-emerald-700 font-medium mt-1">
                 Umur bibit saat tanggal daut: <strong>{umurSaatDaut} hari (HSS)</strong>
               </div>
             )}
@@ -561,7 +561,7 @@ export function PesananFormModal({
               <label className="text-xs font-semibold text-[#2d4235]">
                 Tanggal Kirim / Ambil
               </label>
-              <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#586e60] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#586e60] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={kirimTersendiri}

@@ -158,7 +158,7 @@ export default function DashboardPage() {
           <div className="text-xl sm:text-2xl font-extrabold text-emerald-800 tabular-nums mt-2">
             {summary ? formatPatok(summary.total_stok_sisa) : "-"}
           </div>
-          <div className="text-[11px] text-[#667a6e] mt-1 tabular-nums">
+          <div className="text-xs text-[#667a6e] mt-1 tabular-nums">
             Dari {summary ? formatPatok(summary.total_stok_estimasi) : "-"} •{" "}
             {summary?.total_batch_aktif ?? 0} kelompok aktif
           </div>
@@ -175,7 +175,7 @@ export default function DashboardPage() {
             {summary?.jadwal_hari_ini ?? 0}{" "}
             <span className="text-xs font-semibold text-[#586e60]">hari ini</span>
           </div>
-          <div className="text-[11px] text-[#667a6e] mt-1">
+          <div className="text-xs text-[#667a6e] mt-1">
             {summary?.jadwal_minggu_ini ?? 0} jadwal dalam 7 hari ke depan
           </div>
         </div>
@@ -190,7 +190,7 @@ export default function DashboardPage() {
           <div className="text-lg sm:text-2xl font-extrabold text-[#14261c] tabular-nums mt-2 truncate">
             {summary ? formatRupiah(summary.kas_masuk_bulan_ini) : "-"}
           </div>
-          <div className="text-[11px] text-[#667a6e] mt-1 tabular-nums truncate">
+          <div className="text-xs text-[#667a6e] mt-1 tabular-nums truncate">
             Omzet bulan ini: {summary ? formatRupiah(summary.omzet_bulan_ini) : "-"}
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function DashboardPage() {
           <div className="text-lg sm:text-2xl font-extrabold text-rose-700 tabular-nums mt-2 truncate">
             {summary ? formatRupiah(summary.total_piutang) : "-"}
           </div>
-          <div className="text-[11px] text-[#667a6e] mt-1">
+          <div className="text-xs text-[#667a6e] mt-1">
             {summary?.pesanan_aktif ?? 0} pesanan masih berjalan
           </div>
         </div>
@@ -321,7 +321,7 @@ export default function DashboardPage() {
                               Benih {b.varietas}
                             </h3>
                             {b.status === "selesai" && (
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-700 uppercase">
+                              <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-200 text-slate-700 uppercase">
                                 Selesai
                               </span>
                             )}
@@ -333,14 +333,14 @@ export default function DashboardPage() {
                         </div>
 
                         <span
-                          className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border shrink-0 tabular-nums ${umurBadgeClass}`}
+                          className={`px-2.5 py-1 rounded-xl text-xs font-bold border shrink-0 tabular-nums ${umurBadgeClass}`}
                         >
                           {b.umur_hari} hr • {getLabelStatusUmur(b.status_umur)}
                         </span>
                       </div>
 
                       {/* Formula Ringkas */}
-                      <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f4f8f1] text-[11px] text-[#465b4e] tabular-nums">
+                      <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f4f8f1] text-xs text-[#465b4e] tabular-nums">
                         <span>
                           Bobot <strong>{b.bobot_kg} kg</strong>
                         </span>
@@ -355,22 +355,22 @@ export default function DashboardPage() {
                       {/* 3 Angka Utama: Total | Terjual | Sisa */}
                       <div className="grid grid-cols-3 gap-2 mt-3">
                         <div className="rounded-xl bg-[#f8faf7] border border-[#e6efe0] px-2.5 py-2 text-center">
-                          <div className="text-[10px] font-medium text-[#667a6e] uppercase tracking-wide">
+                          <div className="text-xs font-medium text-[#667a6e] uppercase tracking-wide">
                             Stok Awal
                           </div>
                           <div className="text-sm sm:text-base font-extrabold text-[#14261c] tabular-nums mt-0.5">
                             {formatPatok(b.estimasi_patok, false)}
                           </div>
-                          <div className="text-[10px] text-[#667a6e]">patok</div>
+                          <div className="text-xs text-[#667a6e]">patok</div>
                         </div>
                         <div className="rounded-xl bg-amber-50/70 border border-amber-200/70 px-2.5 py-2 text-center">
-                          <div className="text-[10px] font-medium text-amber-800 uppercase tracking-wide">
+                          <div className="text-xs font-medium text-amber-800 uppercase tracking-wide">
                             Terbeli
                           </div>
                           <div className="text-sm sm:text-base font-extrabold text-amber-900 tabular-nums mt-0.5">
                             {formatPatok(b.terjual_patok, false)}
                           </div>
-                          <div className="text-[10px] text-amber-800/80">
+                          <div className="text-xs text-amber-800/80">
                             {b.terjual_bijian > 0 ? `+${b.terjual_bijian} biji` : "patok"}
                           </div>
                         </div>
@@ -382,7 +382,7 @@ export default function DashboardPage() {
                           }`}
                         >
                           <div
-                            className={`text-[10px] font-bold uppercase tracking-wide ${
+                            className={`text-xs font-bold uppercase tracking-wide ${
                               isHabis ? "text-slate-600" : "text-emerald-800"
                             }`}
                           >
@@ -396,7 +396,7 @@ export default function DashboardPage() {
                             {formatPatok(b.sisa_patok, false)}
                           </div>
                           <div
-                            className={`text-[10px] font-semibold ${
+                            className={`text-xs font-semibold ${
                               isHabis ? "text-slate-500" : "text-emerald-700"
                             }`}
                           >
@@ -415,7 +415,7 @@ export default function DashboardPage() {
                             style={{ width: `${Math.min(100, b.persen_terjual)}%` }}
                           />
                         </div>
-                        <div className="flex justify-between text-[11px] text-[#667a6e] mt-1 tabular-nums">
+                        <div className="flex justify-between text-xs text-[#667a6e] mt-1 tabular-nums">
                           <span>{b.jumlah_pesanan} pesanan tercatat</span>
                           <span>{b.persen_terjual}% terjual</span>
                         </div>
@@ -424,7 +424,7 @@ export default function DashboardPage() {
                       {/* Preview Pembeli Ringkas */}
                       {b.pesanan_terbaru && b.pesanan_terbaru.length > 0 && (
                         <div className="mt-3 pt-2.5 border-t border-[#edf2e9] space-y-1.5">
-                          <div className="text-[11px] font-semibold text-[#586e60]">
+                          <div className="text-xs font-semibold text-[#586e60]">
                             Pembeli terbaru:
                           </div>
                           {b.pesanan_terbaru.slice(0, 2).map((o) => (
@@ -435,7 +435,7 @@ export default function DashboardPage() {
                               <span className="font-medium text-[#1e3528] truncate pr-2">
                                 {o.nama_pembeli}
                               </span>
-                              <span className="text-[11px] font-bold text-emerald-800 shrink-0 tabular-nums">
+                              <span className="text-xs font-bold text-emerald-800 shrink-0 tabular-nums">
                                 {formatJumlahPesanan(o.satuan_pilihan, o.jumlah_patok, o.jumlah_bijian)}
                               </span>
                             </div>
@@ -480,7 +480,7 @@ export default function DashboardPage() {
                 <h2 className="text-base font-extrabold text-[#14261c]">
                   Jadwal Daut & Kirim (7 Hari)
                 </h2>
-                <p className="text-[11px] text-[#586e60]">
+                <p className="text-xs text-[#586e60]">
                   Agenda cabut bibit, kirim & ambil terdekat
                 </p>
               </div>
@@ -523,7 +523,7 @@ export default function DashboardPage() {
                               {o.nama_pembeli}
                             </span>
                             {isToday && (
-                              <span className="px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-xs font-bold">
                                 HARI INI
                               </span>
                             )}
@@ -536,7 +536,7 @@ export default function DashboardPage() {
                           </div>
                         </div>
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold shrink-0 ${
                             o.metode_pengambilan === "dikirim"
                               ? "bg-sky-100 text-sky-800"
                               : "bg-slate-200 text-slate-700"
@@ -551,7 +551,7 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4a5e52]">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4a5e52]">
                         <div>
                           Daut: <strong>{formatTanggalIndo(o.tanggal_daut, true)}</strong>
                           {o.tanggal_kirim !== o.tanggal_daut && (

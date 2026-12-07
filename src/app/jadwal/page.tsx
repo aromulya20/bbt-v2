@@ -175,37 +175,37 @@ export default function JadwalPage() {
       {/* Ringkasan Hitungan */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
         <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-center">
-          <div className="text-[11px] font-semibold text-amber-800">Hari Ini</div>
+          <div className="text-xs font-semibold text-amber-800">Hari Ini</div>
           <div className="text-xl font-extrabold text-amber-900 tabular-nums mt-0.5">
             {counters.hari_ini}
           </div>
         </div>
         <div className="rounded-2xl bg-white border border-[#e2eadc] p-3 text-center">
-          <div className="text-[11px] font-semibold text-[#586e60]">Besok</div>
+          <div className="text-xs font-semibold text-[#586e60]">Besok</div>
           <div className="text-xl font-extrabold text-[#14261c] tabular-nums mt-0.5">
             {counters.besok}
           </div>
         </div>
         <div className="rounded-2xl bg-white border border-[#e2eadc] p-3 text-center">
-          <div className="text-[11px] font-semibold text-[#586e60]">7 Hari</div>
+          <div className="text-xs font-semibold text-[#586e60]">7 Hari</div>
           <div className="text-xl font-extrabold text-emerald-800 tabular-nums mt-0.5">
             {counters.minggu_ini}
           </div>
         </div>
         <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3 text-center">
-          <div className="text-[11px] font-semibold text-sky-800">Dikirim</div>
+          <div className="text-xs font-semibold text-sky-800">Dikirim</div>
           <div className="text-xl font-extrabold text-sky-900 tabular-nums mt-0.5">
             {counters.dikirim}
           </div>
         </div>
         <div className="rounded-2xl bg-white border border-[#e2eadc] p-3 text-center">
-          <div className="text-[11px] font-semibold text-[#586e60]">Diambil</div>
+          <div className="text-xs font-semibold text-[#586e60]">Diambil</div>
           <div className="text-xl font-extrabold text-[#14261c] tabular-nums mt-0.5">
             {counters.diambil}
           </div>
         </div>
         <div className="rounded-2xl bg-rose-50 border border-rose-200 p-3 text-center">
-          <div className="text-[11px] font-semibold text-rose-800">Lewat Tgl</div>
+          <div className="text-xs font-semibold text-rose-800">Lewat Tgl</div>
           <div className="text-xl font-extrabold text-rose-800 tabular-nums mt-0.5">
             {counters.terlambat}
           </div>
@@ -238,7 +238,7 @@ export default function JadwalPage() {
                   setMonth(today.slice(0, 7));
                   setSelectedDate(today);
                 }}
-                className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
               >
                 Loncat ke Hari Ini
               </button>
@@ -258,7 +258,7 @@ export default function JadwalPage() {
 
           <div className="grid grid-cols-7 gap-1 text-center mb-1.5">
             {HARI_SINGKAT.map((h) => (
-              <div key={h} className="text-[11px] font-bold text-[#667a6e] py-1">
+              <div key={h} className="text-xs font-bold text-[#667a6e] py-1">
                 {h}
               </div>
             ))}
@@ -267,7 +267,7 @@ export default function JadwalPage() {
           <div className="grid grid-cols-7 gap-1">
             {calendarCells.map((cell, idx) => {
               if (!cell.dateISO) {
-                return <div key={`empty-${idx}`} className="h-12 sm:h-14" />;
+                return <div key={`empty-${idx}`} className="h-14 sm:h-16" />;
               }
               const info = dateSummary[cell.dateISO];
               const isToday = cell.dateISO === today;
@@ -283,7 +283,7 @@ export default function JadwalPage() {
                   onClick={() =>
                     setSelectedDate((prev) => (prev === cell.dateISO ? null : cell.dateISO))
                   }
-                  className={`h-12 sm:h-14 rounded-xl border flex flex-col items-center justify-between p-1 transition-all cursor-pointer ${
+                  className={`h-14 sm:h-16 rounded-xl border flex flex-col items-center justify-between p-1 transition-all cursor-pointer ${
                     isSelected
                       ? "bg-emerald-700 text-white border-emerald-700 shadow-xs"
                       : isToday
@@ -331,7 +331,7 @@ export default function JadwalPage() {
             })}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#edf2e9] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#586e60]">
+          <div className="mt-4 pt-3 border-t border-[#edf2e9] flex flex-wrap items-center justify-between gap-2 text-xs text-[#586e60]">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-600" /> Daut
@@ -451,17 +451,17 @@ export default function JadwalPage() {
                           {formatHariTanggalIndo(dateKey)}
                         </h3>
                         {isToday && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-extrabold">
                             HARI INI
                           </span>
                         )}
                         {isTomorrow && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold">
                             BESOK
                           </span>
                         )}
                         {isPast && (
-                          <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">
+                          <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold">
                             LEWAT TANGGAL
                           </span>
                         )}
@@ -493,7 +493,7 @@ export default function JadwalPage() {
                                   )}
                                 </span>
                                 <span
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold ${
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold ${
                                     o.metode_pengambilan === "dikirim"
                                       ? "bg-sky-100 text-sky-900"
                                       : "bg-slate-100 text-slate-700"

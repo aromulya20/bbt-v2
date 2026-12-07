@@ -260,7 +260,7 @@ export default function PesananPage() {
                         {formatJumlahPesanan(o.satuan_pilihan, o.jumlah_patok, o.jumlah_bijian)}
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold ${
                           o.metode_pengambilan === "dikirim"
                             ? "bg-sky-100 text-sky-800"
                             : "bg-slate-100 text-slate-700"
@@ -273,7 +273,7 @@ export default function PesananPage() {
                         )}
                         {o.metode_pengambilan === "dikirim" ? "Dikirim" : "Diambil"}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-lg text-[11px] font-bold ${st.cls}`}>
+                      <span className={`px-2 py-0.5 rounded-lg text-xs font-bold ${st.cls}`}>
                         {st.label}
                       </span>
                     </div>
@@ -296,7 +296,7 @@ export default function PesananPage() {
                     </div>
 
                     {(o.no_hp || o.alamat || o.catatan) && (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#667a6e]">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#667a6e]">
                         {o.no_hp && (
                           <span className="inline-flex items-center gap-1">
                             <Phone className="w-3 h-3" />

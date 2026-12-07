@@ -125,28 +125,28 @@ export default function TebarPage() {
           <div className="text-xl font-extrabold text-[#14261c] tabular-nums mt-1">
             {totalBobot.toLocaleString("id-ID")} kg
           </div>
-          <div className="text-[11px] text-[#667a6e]">{batches.length} kelompok tebar</div>
+          <div className="text-xs text-[#667a6e]">{batches.length} kelompok tebar</div>
         </div>
         <div className="rounded-2xl bg-white border border-[#e2eadc] p-4">
           <div className="text-xs text-[#586e60] font-medium">Estimasi Total Stok</div>
           <div className="text-xl font-extrabold text-[#14261c] tabular-nums mt-1">
             {formatPatok(totalEstimasi)}
           </div>
-          <div className="text-[11px] text-[#667a6e]">Akumulasi kelompok tampil</div>
+          <div className="text-xs text-[#667a6e]">Akumulasi kelompok tampil</div>
         </div>
         <div className="rounded-2xl bg-white border border-[#e2eadc] p-4">
           <div className="text-xs text-[#586e60] font-medium">Sisa Stok Tersedia</div>
           <div className="text-xl font-extrabold text-emerald-700 tabular-nums mt-1">
             {formatPatok(totalSisa)}
           </div>
-          <div className="text-[11px] text-[#667a6e]">Siap dipesan pembeli</div>
+          <div className="text-xs text-[#667a6e]">Siap dipesan pembeli</div>
         </div>
         <div className="rounded-2xl bg-white border border-[#e2eadc] p-4">
           <div className="text-xs text-[#586e60] font-medium">Bibit Siap Daut (≥14 hr)</div>
           <div className="text-xl font-extrabold text-amber-700 tabular-nums mt-1">
             {countSiapDaut} kelompok
           </div>
-          <div className="text-[11px] text-[#667a6e]">Ideal daut umur 15–22 hari</div>
+          <div className="text-xs text-[#667a6e]">Ideal daut umur 15–22 hari</div>
         </div>
       </div>
 
@@ -238,7 +238,7 @@ export default function TebarPage() {
                         Umur {b.umur_hari} Hari ({getLabelStatusUmur(b.status_umur)})
                       </span>
                       {b.status !== "aktif" && (
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700 uppercase">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700 uppercase">
                           {b.status}
                         </span>
                       )}
@@ -280,19 +280,19 @@ export default function TebarPage() {
                   <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
                     <div className="grid grid-cols-3 gap-2 text-center sm:min-w-[260px]">
                       <div className="rounded-xl bg-[#f7faf5] border border-[#e3ece0] px-2.5 py-2">
-                        <div className="text-[10px] text-[#667a6e]">Total</div>
+                        <div className="text-xs text-[#667a6e]">Total</div>
                         <div className="text-sm font-extrabold text-[#14261c] tabular-nums">
                           {formatPatok(b.estimasi_patok, false)}
                         </div>
                       </div>
                       <div className="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-2">
-                        <div className="text-[10px] text-amber-800">Terjual</div>
+                        <div className="text-xs text-amber-800">Terjual</div>
                         <div className="text-sm font-extrabold text-amber-900 tabular-nums">
                           {formatPatok(b.terjual_patok, false)}
                         </div>
                       </div>
                       <div className="rounded-xl bg-emerald-50 border border-emerald-300 px-2.5 py-2">
-                        <div className="text-[10px] text-emerald-800 font-bold">Sisa</div>
+                        <div className="text-xs text-emerald-800 font-bold">Sisa</div>
                         <div className="text-sm font-extrabold text-emerald-800 tabular-nums">
                           {formatPatok(b.sisa_patok, false)}
                         </div>

@@ -218,7 +218,7 @@ export default function LaporanPage() {
           <div className="text-lg sm:text-2xl font-extrabold tabular-nums mt-2 truncate">
             {data ? formatRupiah(data.ringkasan.kas_masuk) : "-"}
           </div>
-          <div className="text-[11px] text-emerald-200 mt-1">
+          <div className="text-xs text-emerald-200 mt-1">
             {data?.ringkasan.jumlah_pembayaran ?? 0} transaksi pembayaran
           </div>
         </div>
@@ -231,7 +231,7 @@ export default function LaporanPage() {
           <div className="text-lg sm:text-2xl font-extrabold text-[#14261c] tabular-nums mt-2 truncate">
             {data ? formatRupiah(data.ringkasan.omzet) : "-"}
           </div>
-          <div className="text-[11px] text-[#667a6e] mt-1">
+          <div className="text-xs text-[#667a6e] mt-1">
             {data?.ringkasan.jumlah_pesanan ?? 0} pesanan pada periode ini
           </div>
         </div>
@@ -244,7 +244,7 @@ export default function LaporanPage() {
           <div className="text-lg sm:text-2xl font-extrabold text-amber-700 tabular-nums mt-2 truncate">
             {data ? formatRupiah(data.ringkasan.piutang_periode) : "-"}
           </div>
-          <div className="text-[11px] text-[#667a6e] mt-1 tabular-nums truncate">
+          <div className="text-xs text-[#667a6e] mt-1 tabular-nums truncate">
             Total semua piutang: {data ? formatRupiah(data.ringkasan.total_piutang_semua) : "-"}
           </div>
         </div>
@@ -257,7 +257,7 @@ export default function LaporanPage() {
           <div className="text-lg sm:text-2xl font-extrabold text-[#14261c] tabular-nums mt-2">
             {data ? formatPatok(data.ringkasan.total_patok) : "-"}
           </div>
-          <div className="text-[11px] text-[#667a6e] mt-1 tabular-nums">
+          <div className="text-xs text-[#667a6e] mt-1 tabular-nums">
             {data?.ringkasan.total_bijian
               ? `+ ${data.ringkasan.total_bijian.toLocaleString("id-ID")} bijian`
               : "Periode terpilih"}
@@ -304,7 +304,7 @@ export default function LaporanPage() {
             <div className="overflow-x-auto pb-2">
               <div
                 className="flex items-end gap-1.5 sm:gap-2 h-56 pt-4 px-1"
-                style={{ minWidth: periode === "harian" ? "640px" : "460px" }}
+                style={{ minWidth: periode === "harian" ? "740px" : "500px" }}
               >
                 {data.series.map((item) => {
                   const kasPct = Math.round((item.kas_masuk / maxChartValue) * 100);
@@ -318,7 +318,7 @@ export default function LaporanPage() {
                     >
                       {/* Hover tooltip */}
                       {hasVal && (
-                        <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 z-10 bg-[#14261c] text-white text-[10px] rounded-lg px-2 py-1.5 whitespace-nowrap shadow-lg">
+                        <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 z-10 bg-[#14261c] text-white text-xs rounded-lg px-2 py-1.5 whitespace-nowrap shadow-lg">
                           <div className="font-bold">{item.label}</div>
                           <div>Kas: {formatRupiah(item.kas_masuk)}</div>
                           <div>Omzet: {formatRupiah(item.omzet)}</div>
@@ -338,7 +338,7 @@ export default function LaporanPage() {
                         />
                       </div>
 
-                      <div className="text-[10px] text-[#5c7163] font-medium mt-1.5 truncate max-w-full text-center">
+                      <div className="text-xs text-[#5c7163] font-medium mt-1.5 truncate max-w-full text-center">
                         {periode === "harian"
                           ? item.label.split(" ")[0]
                           : periode === "bulanan"
@@ -388,7 +388,7 @@ export default function LaporanPage() {
                         {formatRupiah(v.omzet)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#5c7163] mt-1 tabular-nums">
+                    <div className="flex items-center justify-between text-xs text-[#5c7163] mt-1 tabular-nums">
                       <span>
                         {formatPatok(v.total_patok)}
                         {v.total_bijian > 0 ? ` + ${v.total_bijian} biji` : ""} ({v.jumlah_pesanan}{" "}
@@ -500,7 +500,7 @@ export default function LaporanPage() {
                       </td>
                       <td className="px-4 py-3 font-semibold text-[#14261c]">
                         {p.nama_pembeli}
-                        <div className="text-[11px] font-normal text-[#667a6e]">
+                        <div className="text-xs font-normal text-[#667a6e]">
                           {p.kode_pesanan}
                         </div>
                       </td>

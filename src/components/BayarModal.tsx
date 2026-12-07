@@ -84,19 +84,19 @@ export function BayarModal({ open, onClose, onSuccess, pesanan }: BayarModalProp
       <div className="space-y-4">
         <div className="grid grid-cols-3 gap-2.5 text-center">
           <div className="rounded-xl bg-[#f7faf5] border border-[#dfe9d8] p-2.5">
-            <div className="text-[11px] text-[#586e60]">Total Harga</div>
+            <div className="text-xs text-[#586e60]">Total Harga</div>
             <div className="text-sm font-bold text-[#14261c] tabular-nums mt-0.5">
               {formatRupiah(pesanan.harga_total)}
             </div>
           </div>
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5">
-            <div className="text-[11px] text-emerald-800">Sudah Bayar</div>
+            <div className="text-xs text-emerald-800">Sudah Bayar</div>
             <div className="text-sm font-bold text-emerald-800 tabular-nums mt-0.5">
               {formatRupiah(pesanan.total_dibayar)}
             </div>
           </div>
           <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
-            <div className="text-[11px] text-amber-800">Sisa Tagihan</div>
+            <div className="text-xs text-amber-800">Sisa Tagihan</div>
             <div className="text-sm font-bold text-amber-800 tabular-nums mt-0.5">
               {formatRupiah(pesanan.sisa_bayar)}
             </div>
@@ -214,7 +214,7 @@ export function BayarModal({ open, onClose, onSuccess, pesanan }: BayarModalProp
                     <div className="font-semibold text-[#14261c] capitalize">
                       {p.jenis.replace("_", " ")} ({p.metode})
                     </div>
-                    <div className="text-[11px] text-[#667a6e]">
+                    <div className="text-xs text-[#667a6e]">
                       {formatTanggalIndo(p.tanggal_bayar, true)}
                       {p.catatan ? ` • ${p.catatan}` : ""}
                     </div>

@@ -14,9 +14,19 @@ import {
   Sprout,
   AlertTriangle,
   CheckCircle2,
+  Type,
   User,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+
+type FontScale = "normal" | "besar" | "ekstra";
+const FONT_SCALE_KEY = "sipadi_font_scale";
+
+const FONT_SCALE_OPTIONS: Array<{ key: FontScale; label: string; short: string }> = [
+  { key: "normal", label: "Normal", short: "A" },
+  { key: "besar", label: "Besar", short: "A+" },
+  { key: "ekstra", label: "Ekstra", short: "A++" },
+];
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", shortLabel: "Beranda", icon: LayoutDashboard },
@@ -33,6 +43,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const [signingOut, setSigningOut] = useState(false);
+  const [fontScale, setFontScale] = useState<FontScale>("besar");
+
+  const applyFontScale = (scale: FontScale) => {
+    setFontScale(scale);
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-font-scale", scale);
+    }
+    try {
+      window.localStorage.setItem(FONT_SCALE_KEY, scale);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(FONT_SCALE_KEY) as FontScale | null;
+      if (saved === "normal" || saved === "besar" || saved === "ekstra") {
+        setFontScale(saved);
+        document.documentElement.setAttribute("data-font-scale", saved);
+        return;
+      }
+    } catch {
+      // ignore
+    }
+    document.documentElement.setAttribute("data-font-scale", "besar");
+  }, []);
+
+  const cycleFontScale = () => {
+    const order: FontScale[] = ["normal", "besar", "ekstra"];
+    const next = order[(order.indexOf(fontScale) + 1) % order.length];
+    applyFontScale(next);
+  };
 
   const [dbState, setDbState] = useState<{
     checked: boolean;
@@ -122,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0f3d26] text-white border-r border-emerald-950/40 z-30">
+      <aside className="no-print hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-[#0f3d26] text-white border-r border-emerald-950/40 z-30">
         <div className="px-5 py-5 border-b border-white/10 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
             <Sprout className="w-5 h-5 text-emerald-300" />
@@ -158,16 +201,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="p-4 border-t border-white/10 space-y-3">
+          {/* Pilihan Ukuran Huruf */}
+          <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs space-y-2">
+            <div className="flex items-center gap-1.5 text-emerald-100/85 font-semibold">
+              <Type className="w-3.5 h-3.5" />
+              Ukuran Huruf
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {FONT_SCALE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => applyFontScale(opt.key)}
+                  className={`py-1.5 px-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    fontScale === opt.key
+                      ? "bg-emerald-500 text-white"
+                      : "bg-white/10 text-emerald-100 hover:bg-white/20"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* User Account & Logout */}
           {session?.user && (
             <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs space-y-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/25 text-emerald-200 flex items-center justify-center shrink-0">
-                  <User className="w-3.5 h-3.5" />
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/25 text-emerald-200 flex items-center justify-center shrink-0">
+                  <User className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="font-semibold text-white truncate">{session.user.name}</div>
-                  <div className="text-[11px] text-emerald-200/70 truncate">
+                  <div className="text-xs text-emerald-200/80 truncate">
                     {session.user.email}
                   </div>
                 </div>
@@ -176,9 +243,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={handleLogout}
                 disabled={signingOut}
-                className="w-full py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-rose-500/25 text-emerald-100 hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full py-2 px-2.5 rounded-lg bg-white/10 hover:bg-rose-500/25 text-emerald-100 hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-4 h-4" />
                 {signingOut ? "Keluar..." : "Keluar"}
               </button>
             </div>
@@ -187,29 +254,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* DB Status */}
           <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-emerald-100/80 font-medium">
-                <Database className="w-3.5 h-3.5" />
-                {dbLabel} Status
+              <span className="flex items-center gap-1.5 text-emerald-100/85 font-medium">
+                <Database className="w-4 h-4" />
+                {dbLabel}
               </span>
               {dbState.checked ? (
                 dbState.ok && dbState.initialized ? (
                   <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
                     <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                    Terhubung
+                    Aktif
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
                     <span className="w-2 h-2 rounded-full bg-amber-400" />
-                    Perlu Setup
+                    Setup
                   </span>
                 )
               ) : (
                 <span className="text-emerald-200/60">Cek...</span>
               )}
             </div>
-            <p className="mt-1.5 text-[11px] text-emerald-200/65 leading-relaxed">
-              Sistem ringan siap pakai di HP & desktop.
-            </p>
           </div>
         </div>
       </aside>
@@ -222,16 +286,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <div className="font-bold text-base leading-none">SiPadi</div>
-            <div className="text-[11px] text-emerald-200/80 mt-0.5">
+            <div className="text-xs text-emerald-200/85 mt-0.5">
               {session?.user?.name || "Manajemen Benih Padi"}
             </div>
           </div>
         </Link>
         <div className="flex items-center gap-2">
-          <div className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-emerald-100 font-medium">
-            {NAV_ITEMS.find((n) => (n.href === "/" ? pathname === "/" : pathname.startsWith(n.href)))
-              ?.shortLabel || "SiPadi"}
-          </div>
+          <button
+            type="button"
+            onClick={cycleFontScale}
+            title="Ubah ukuran huruf"
+            className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer"
+          >
+            {FONT_SCALE_OPTIONS.find((o) => o.key === fontScale)?.short || "A+"}
+          </button>
           {session?.user && (
             <button
               type="button"
@@ -247,7 +315,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="print-full flex-1 lg:ml-64 pb-20 lg:pb-8 min-w-0">
+      <main className="print-full flex-1 lg:ml-72 pb-24 lg:pb-8 min-w-0">
         {dbState.checked && (!dbState.ok || !dbState.initialized) && (
           <div className="no-print max-w-7xl mx-auto px-4 sm:px-6 pt-4">
             <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-xs">
@@ -309,8 +377,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center py-2 px-1 text-[11px] font-medium transition-colors ${
-                  active ? "text-emerald-700 font-semibold" : "text-slate-500"
+                className={`flex flex-col items-center justify-center py-2 px-1 text-[12px] font-semibold transition-colors ${
+                  active ? "text-emerald-700 font-bold" : "text-slate-600"
                 }`}
               >
                 <div

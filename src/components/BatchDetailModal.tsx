@@ -63,40 +63,40 @@ export function BatchDetailModal({
           {/* Header Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl bg-[#f6faf4] border border-[#dce7d5] p-3">
-              <div className="text-[11px] text-[#586e60]">Total Stok</div>
+              <div className="text-xs text-[#586e60]">Total Stok</div>
               <div className="text-lg font-extrabold text-[#14261c] tabular-nums">
                 {formatPatok(batch.estimasi_patok)}
               </div>
-              <div className="text-[11px] text-[#667a6e] tabular-nums">
+              <div className="text-xs text-[#667a6e] tabular-nums">
                 {batch.bobot_kg} kg ({batch.kg_per_patok} kg/patok)
               </div>
             </div>
             <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3">
-              <div className="text-[11px] text-amber-800">Terjual / Dipesan</div>
+              <div className="text-xs text-amber-800">Terjual / Dipesan</div>
               <div className="text-lg font-extrabold text-amber-900 tabular-nums">
                 {formatPatok(batch.terjual_patok)}
               </div>
-              <div className="text-[11px] text-amber-800/80 tabular-nums">
+              <div className="text-xs text-amber-800/80 tabular-nums">
                 {batch.jumlah_pesanan} pesanan
                 {batch.terjual_bijian > 0 ? ` (+${batch.terjual_bijian} biji)` : ""}
               </div>
             </div>
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-              <div className="text-[11px] text-emerald-800">Sisa Stok</div>
+              <div className="text-xs text-emerald-800">Sisa Stok</div>
               <div className="text-lg font-extrabold text-emerald-800 tabular-nums">
                 {formatPatok(batch.sisa_patok)}
               </div>
-              <div className="text-[11px] text-emerald-700 tabular-nums">
+              <div className="text-xs text-emerald-700 tabular-nums">
                 {(100 - batch.persen_terjual).toFixed(0)}% tersedia
               </div>
             </div>
             <div className="rounded-xl bg-white border border-[#dce7d5] p-3">
-              <div className="text-[11px] text-[#586e60]">Umur Bibit</div>
+              <div className="text-xs text-[#586e60]">Umur Bibit</div>
               <div className="text-lg font-extrabold text-[#14261c] tabular-nums flex items-center gap-1.5">
                 <Sprout className="w-4 h-4 text-emerald-600" />
                 {batch.umur_hari} hr
               </div>
-              <div className="text-[11px] font-semibold text-emerald-700">
+              <div className="text-xs font-semibold text-emerald-700">
                 {getLabelStatusUmur(batch.status_umur)}
               </div>
             </div>
@@ -172,7 +172,7 @@ export function BatchDetailModal({
                           {formatJumlahPesanan(o.satuan_pilihan, o.jumlah_patok, o.jumlah_bijian)}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${
                             o.metode_pengambilan === "dikirim"
                               ? "bg-sky-100 text-sky-800"
                               : "bg-slate-100 text-slate-700"
@@ -206,7 +206,7 @@ export function BatchDetailModal({
                       </div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                          className={`text-xs font-bold px-2 py-0.5 rounded-md ${
                             o.status_bayar === "lunas"
                               ? "bg-emerald-100 text-emerald-800"
                               : o.status_bayar === "dp"
