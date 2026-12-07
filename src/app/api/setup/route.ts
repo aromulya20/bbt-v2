@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ensureDefaultAdmin } from "@/lib/auth";
 import { formatDbError, getDbDialect, query } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -232,10 +233,12 @@ export async function POST() {
     for (const sql of statements) {
       await query(sql);
     }
+    const adminResult = await ensureDefaultAdmin();
     return NextResponse.json({
       ok: true,
       dialect,
-      message: `Seluruh tabel aplikasi & login (${dialect === "postgres" ? "PostgreSQL" : "MySQL"}) berhasil diinisialisasi.`,
+      adminCreated: adminResult.created,
+      message: `Seluruh tabel aplikasi & akun admin (${dialect === "postgres" ? "PostgreSQL" : "MySQL"}) berhasil diinisialisasi.`,
     });
   } catch (err) {
     const formatted = formatDbError(err);

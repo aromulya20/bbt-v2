@@ -1,9 +1,18 @@
 import crypto from "node:crypto";
 import { createPool as createMysqlCallbackPool } from "mysql2";
 import { betterAuth } from "better-auth";
+import { hashPassword } from "better-auth/crypto";
 import { nextCookies } from "better-auth/next-js";
 import { NextResponse } from "next/server";
-import { buildMysqlPoolConfig, getDbDialect, getPgPool, resolvePostgresEnv } from "./db";
+import { buildMysqlPoolConfig, getDbDialect, getPgPool, query, resolvePostgresEnv } from "./db";
+
+export function getDefaultAdminConfig() {
+  return {
+    name: process.env.ADMIN_NAME?.trim() || "Admin SiPadi",
+    email: (process.env.ADMIN_EMAIL?.trim() || "admin@sipadi.id").toLowerCase(),
+    password: process.env.ADMIN_PASSWORD?.trim() || "Sipadi#2026",
+  };
+}
 
 function resolveAuthSecret(): string {
   const explicit = process.env.BETTER_AUTH_SECRET?.trim();
@@ -49,8 +58,8 @@ function createAuthInstance() {
     database,
     emailAndPassword: {
       enabled: true,
+      disableSignUp: true,
       minPasswordLength: 6,
-      autoSignIn: true,
     },
     session: {
       expiresIn: 60 * 60 * 24 * 7, // 7 hari
@@ -79,6 +88,51 @@ export function getAuth(): AuthInstance {
   return global.__sipadiAuth;
 }
 
+/**
+ * Membuat akun admin default secara otomatis jika belum ada user sama sekali di database.
+ */
+export async function ensureDefaultAdmin(): Promise<{ created: boolean; email: string }> {
+  const dialect = getDbDialect();
+  const admin = getDefaultAdminConfig();
+
+  const countRows = await query<{ cnt: number }>(
+    dialect === "postgres" ? `SELECT COUNT(*) AS cnt FROM "user"` : "SELECT COUNT(*) AS cnt FROM `user`"
+  );
+  if (Number(countRows[0]?.cnt || 0) > 0) {
+    return { created: false, email: admin.email };
+  }
+
+  const userId = crypto.randomUUID();
+  const accountId = crypto.randomUUID();
+  const passwordHash = await hashPassword(admin.password);
+  const now = new Date();
+
+  if (dialect === "postgres") {
+    await query(
+      `INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (email) DO NOTHING`,
+      [userId, admin.name, admin.email, true, now, now]
+    );
+    await query(
+      `INSERT INTO "account" (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+       VALUES (?, ?, 'credential', ?, ?, ?, ?)`,
+      [accountId, userId, userId, passwordHash, now, now]
+    );
+  } else {
+    await query(
+      "INSERT IGNORE INTO `user` (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)",
+      [userId, admin.name, admin.email, true, now, now]
+    );
+    await query(
+      "INSERT INTO `account` (id, accountId, providerId, userId, password, createdAt, updatedAt) VALUES (?, ?, 'credential', ?, ?, ?, ?)",
+      [accountId, userId, userId, passwordHash, now, now]
+    );
+  }
+
+  return { created: true, email: admin.email };
+}
+
 export async function getApiSession(req: Request) {
   try {
     return await getAuth().api.getSession({ headers: req.headers });
@@ -93,4 +147,3 @@ export function unauthorizedResponse() {
     { status: 401 }
   );
 }
-

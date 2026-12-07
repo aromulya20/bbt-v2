@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import dotenv from "dotenv";
 import mysql from "mysql2/promise";
+import { ensureDefaultAdmin } from "../src/lib/auth";
 import { closePools, getDbDialect, query } from "../src/lib/db";
 
 // Muat .env.local lebih dulu, lalu fallback ke .env
@@ -14,7 +15,10 @@ async function initPostgres() {
   console.log("Menghubungkan ke PostgreSQL (Neon / Vercel Postgres)...");
   try {
     await query(schemaSql);
-    console.log("Skema database PostgreSQL berhasil diinisialisasi!");
+    const admin = await ensureDefaultAdmin();
+    console.log(
+      `Skema database PostgreSQL berhasil diinisialisasi!${admin.created ? ` Akun admin (${admin.email}) dibuat.` : ""}`
+    );
   } finally {
     await closePools();
   }
@@ -70,6 +74,15 @@ async function initMysql() {
     console.log(`Skema database '${dbName}' berhasil diinisialisasi!`);
   } finally {
     await baseConn.end();
+  }
+
+  try {
+    const admin = await ensureDefaultAdmin();
+    if (admin.created) {
+      console.log(`Akun admin (${admin.email}) berhasil dibuat!`);
+    }
+  } finally {
+    await closePools();
   }
 }
 
