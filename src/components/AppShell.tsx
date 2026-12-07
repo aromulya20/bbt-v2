@@ -1,0 +1,247 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  BarChart3,
+  CalendarClock,
+  Database,
+  LayoutDashboard,
+  RefreshCw,
+  ShoppingBag,
+  Sprout,
+  AlertTriangle,
+  CheckCircle2,
+} from "lucide-react";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Dashboard", shortLabel: "Beranda", icon: LayoutDashboard },
+  { href: "/tebar", label: "Tebar Benih", shortLabel: "Tebar", icon: Sprout },
+  { href: "/pesanan", label: "Pesanan", shortLabel: "Pesanan", icon: ShoppingBag },
+  { href: "/jadwal", label: "Jadwal Daut & Kirim", shortLabel: "Jadwal", icon: CalendarClock },
+  { href: "/laporan", label: "Laporan Penghasilan", shortLabel: "Laporan", icon: BarChart3 },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [dbState, setDbState] = useState<{
+    checked: boolean;
+    ok: boolean;
+    initialized: boolean;
+    error?: string;
+  }>({ checked: false, ok: true, initialized: true });
+  const [settingUp, setSettingUp] = useState(false);
+  const [setupMessage, setSetupMessage] = useState<string | null>(null);
+
+  const checkHealth = async () => {
+    try {
+      const res = await fetch("/api/health", { cache: "no-store" });
+      const data = await res.json();
+      setDbState({
+        checked: true,
+        ok: Boolean(data.ok),
+        initialized: Boolean(data.initialized),
+        error: data.error,
+      });
+    } catch {
+      setDbState({
+        checked: true,
+        ok: false,
+        initialized: false,
+        error: "Gagal menghubungi server API.",
+      });
+    }
+  };
+
+  useEffect(() => {
+    checkHealth();
+  }, []);
+
+  const handleInitTables = async () => {
+    setSettingUp(true);
+    setSetupMessage(null);
+    try {
+      const res = await fetch("/api/setup", { method: "POST" });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setSetupMessage("Tabel MySQL berhasil dibuat! Memuat ulang halaman...");
+        await checkHealth();
+        window.location.reload();
+      } else {
+        setSetupMessage(data.error || "Gagal menginisialisasi tabel.");
+      }
+    } catch {
+      setSetupMessage("Gagal menjalankan inisialisasi tabel.");
+    } finally {
+      setSettingUp(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row">
+      {/* Desktop Sidebar */}
+      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0f3d26] text-white border-r border-emerald-950/40 z-30">
+        <div className="px-5 py-5 border-b border-white/10 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+            <Sprout className="w-5 h-5 text-emerald-300" />
+          </div>
+          <div className="min-w-0">
+            <div className="font-bold text-lg leading-tight tracking-tight">SiPadi</div>
+            <div className="text-xs text-emerald-200/80 truncate">Stok & Pesanan Benih</div>
+          </div>
+        </div>
+
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-emerald-500/20 text-white border border-emerald-400/30 shadow-xs"
+                    : "text-emerald-100/75 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${active ? "text-emerald-300" : "text-emerald-200/70"}`} />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-white/10">
+          <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-emerald-100/80 font-medium">
+                <Database className="w-3.5 h-3.5" />
+                MySQL Status
+              </span>
+              {dbState.checked ? (
+                dbState.ok && dbState.initialized ? (
+                  <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    Terhubung
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                    Perlu Setup
+                  </span>
+                )
+              ) : (
+                <span className="text-emerald-200/60">Cek...</span>
+              )}
+            </div>
+            <p className="mt-1.5 text-[11px] text-emerald-200/65 leading-relaxed">
+              Sistem ringan siap pakai di HP & desktop.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile Top Header */}
+      <header className="no-print lg:hidden sticky top-0 z-30 bg-[#0f3d26] text-white px-4 py-3 flex items-center justify-between shadow-xs">
+        <Link href="/" className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
+            <Sprout className="w-4 h-4 text-emerald-300" />
+          </div>
+          <div>
+            <div className="font-bold text-base leading-none">SiPadi</div>
+            <div className="text-[11px] text-emerald-200/80 mt-0.5">Manajemen Benih Padi</div>
+          </div>
+        </Link>
+        <div className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-emerald-100 font-medium">
+          {NAV_ITEMS.find((n) => (n.href === "/" ? pathname === "/" : pathname.startsWith(n.href)))
+            ?.shortLabel || "SiPadi"}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="print-full flex-1 lg:ml-64 pb-20 lg:pb-8 min-w-0">
+        {dbState.checked && (!dbState.ok || !dbState.initialized) && (
+          <div className="no-print max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-sm">
+                    <div className="font-semibold">
+                      {dbState.ok
+                        ? "Tabel database MySQL belum diinisialisasi"
+                        : "Koneksi MySQL belum siap"}
+                    </div>
+                    <p className="text-amber-800 mt-0.5 text-xs sm:text-sm">
+                      {dbState.error ||
+                        "Klik tombol di samping untuk membuat tabel kelompok_tebar, pesanan, dan pembayaran secara otomatis."}
+                    </p>
+                    {setupMessage && (
+                      <p className="mt-1.5 text-xs font-medium flex items-center gap-1.5 text-emerald-800">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {setupMessage}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {dbState.ok && !dbState.initialized && (
+                    <button
+                      onClick={handleInitTables}
+                      disabled={settingUp}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      {settingUp ? "Membuat Tabel..." : "Buat Tabel Sekarang"}
+                    </button>
+                  )}
+                  <button
+                    onClick={checkHealth}
+                    className="px-3 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Cek Ulang
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6">{children}</div>
+      </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#dfe8d9] z-30 shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+        <div className="grid grid-cols-5">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center justify-center py-2 px-1 text-[11px] font-medium transition-colors ${
+                  active ? "text-emerald-700 font-semibold" : "text-slate-500"
+                }`}
+              >
+                <div
+                  className={`p-1.5 rounded-xl mb-0.5 ${
+                    active ? "bg-emerald-100 text-emerald-700" : "text-slate-500"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                </div>
+                <span className="truncate max-w-full">{item.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
