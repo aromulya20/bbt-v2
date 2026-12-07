@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { formatDbError, getDbDialect, query } from "@/lib/db";
+import { formatDbError, getDbConnectionMeta, query } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const dialect = getDbDialect();
+  const meta = getDbConnectionMeta();
+  const { dialect, matchedEnvKey } = meta;
   try {
     await query("SELECT 1 AS ok");
     const tables = await query<{ table_name?: string; TABLE_NAME?: string }>(
@@ -16,13 +17,21 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       dialect,
+      matchedEnvKey,
       initialized,
       tables: tables.map((t) => t.table_name || t.TABLE_NAME),
     });
   } catch (err) {
     const formatted = formatDbError(err);
     return NextResponse.json(
-      { ok: false, dialect, initialized: false, error: formatted.message, code: formatted.code },
+      {
+        ok: false,
+        dialect,
+        matchedEnvKey,
+        initialized: false,
+        error: formatted.message,
+        code: formatted.code,
+      },
       { status: formatted.status }
     );
   }

@@ -36,22 +36,75 @@ declare global {
   var __pgPool: PgPool | undefined;
 }
 
+const PRIORITY_PG_ENV_KEYS = [
+  "DATABASE_URL_POOLED",
+  "DATABASE_URL",
+  "POSTGRES_URL",
+  "POSTGRES_PRISMA_URL",
+  "DATABASE_URL_UNPOOLED",
+  "POSTGRES_URL_NON_POOLING",
+] as const;
+
+function isPostgresConnectionString(val: string | undefined): val is string {
+  return Boolean(val && /^postgres(ql)?:\/\//i.test(val.trim()));
+}
+
+export function resolvePostgresEnv(): { key: string; url: string } | null {
+  for (const key of PRIORITY_PG_ENV_KEYS) {
+    const val = process.env[key]?.trim();
+    if (isPostgresConnectionString(val)) {
+      return { key, url: val };
+    }
+  }
+
+  // Auto-detect custom-prefixed Vercel Storage / Neon env vars (e.g. MYPREFIX_DATABASE_URL, MYPREFIX_POSTGRES_URL, MYPREFIX_URL)
+  const candidates: Array<{ key: string; url: string; score: number }> = [];
+  for (const [key, rawVal] of Object.entries(process.env)) {
+    const val = rawVal?.trim();
+    if (!isPostgresConnectionString(val)) continue;
+    if (!/(DATABASE_URL|POSTGRES_URL|POSTGRES_PRISMA_URL|_URL)$/i.test(key)) continue;
+
+    let score = 0;
+    if (/POOLED/i.test(key) || /-pooler\./i.test(val)) score += 3;
+    if (/DATABASE_URL$/i.test(key) || /POSTGRES_URL$/i.test(key)) score += 2;
+    if (/UNPOOLED|NON_POOLING/i.test(key)) score -= 2;
+    candidates.push({ key, url: val, score });
+  }
+
+  if (candidates.length > 0) {
+    candidates.sort((a, b) => b.score - a.score);
+    return { key: candidates[0].key, url: candidates[0].url };
+  }
+
+  return null;
+}
+
 function resolvePostgresUrl(): string {
-  const pooled = process.env.DATABASE_URL_POOLED?.trim();
-  if (pooled && /^postgres(ql)?:\/\//i.test(pooled)) return pooled;
+  return resolvePostgresEnv()?.url ?? "";
+}
 
+export function getDbConnectionMeta(): {
+  dialect: DbDialect;
+  matchedEnvKey: string | null;
+  hasCloudUrl: boolean;
+} {
+  const pg = resolvePostgresEnv();
+  if (pg) {
+    return { dialect: "postgres", matchedEnvKey: pg.key, hasCloudUrl: true };
+  }
   const databaseUrl = process.env.DATABASE_URL?.trim();
-  if (databaseUrl && /^postgres(ql)?:\/\//i.test(databaseUrl)) return databaseUrl;
-
-  const postgresUrl = process.env.POSTGRES_URL?.trim();
-  if (postgresUrl && /^postgres(ql)?:\/\//i.test(postgresUrl)) return postgresUrl;
-
-  return "";
+  if (databaseUrl && /^mysql2?:\/\//i.test(databaseUrl)) {
+    return { dialect: "mysql", matchedEnvKey: "DATABASE_URL", hasCloudUrl: true };
+  }
+  return {
+    dialect: "mysql",
+    matchedEnvKey: process.env.DB_HOST ? "DB_HOST" : null,
+    hasCloudUrl: Boolean(process.env.DB_HOST && !/^(127\.0\.0\.1|localhost)$/i.test(process.env.DB_HOST)),
+  };
 }
 
 export function getDbDialect(): DbDialect {
-  if (resolvePostgresUrl()) return "postgres";
-  return "mysql";
+  return getDbConnectionMeta().dialect;
 }
 
 /**
@@ -310,6 +363,17 @@ export async function closePools(): Promise<void> {
  */
 export function formatDbError(err: unknown): { message: string; code?: string; status: number } {
   const e = err as { code?: string; errno?: number; message?: string };
+  const meta = getDbConnectionMeta();
+
+  if (process.env.VERCEL && !meta.hasCloudUrl) {
+    return {
+      status: 503,
+      code: e?.code || "MISSING_DATABASE_URL",
+      message:
+        "Variabel database (DATABASE_URL / POSTGRES_URL) belum terbaca di deployment Vercel ini. Pastikan Neon Postgres sudah di-Connect ke project ini (centang Production) lalu klik Redeploy di Vercel Dashboard.",
+    };
+  }
+
   if (
     e?.code === "ECONNREFUSED" ||
     e?.code === "ENOTFOUND" ||
