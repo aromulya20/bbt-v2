@@ -92,6 +92,7 @@ export interface DashboardSummary {
   total_bijian_terjual: number;
   pesanan_aktif: number;
   jadwal_hari_ini: number;
+  jadwal_besok: number;
   jadwal_minggu_ini: number;
   kas_masuk_hari_ini: number;
   kas_masuk_bulan_ini: number;

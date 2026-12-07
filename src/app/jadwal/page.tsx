@@ -64,6 +64,9 @@ export default function JadwalPage() {
   const [status, setStatus] = useState<"aktif" | "semua" | "terjadwal" | "sudah_daut" | "selesai">(
     "aktif"
   );
+  const [rangeMode, setRangeMode] = useState<"hari_ini_besok" | "hari_ini" | "besok" | "7_hari" | "semua">(
+    "hari_ini_besok"
+  );
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const [orders, setOrders] = useState<Pesanan[]>([]);
@@ -136,27 +139,70 @@ export default function JadwalPage() {
     return cells;
   }, [month]);
 
-  // Filter berdasarkan tanggal yang diklik di kalender (cek baik tgl daut maupun tgl kirim)
-  const displayedOrders = useMemo(() => {
-    if (!selectedDate) return orders;
-    return orders.filter(
-      (o) => o.tanggal_daut === selectedDate || o.tanggal_kirim === selectedDate
-    );
-  }, [orders, selectedDate]);
+  const tomorrow = addDaysISO(today, 1);
+  const next7 = addDaysISO(today, 7);
 
-  // Kelompokkan per tanggal daut
+  // Filter berdasarkan tanggal yang diklik di kalender atau rentang Hari Ini & Besok (default)
+  const displayedOrders = useMemo(() => {
+    if (selectedDate) {
+      return orders.filter(
+        (o) => o.tanggal_daut === selectedDate || o.tanggal_kirim === selectedDate
+      );
+    }
+    if (rangeMode === "hari_ini") {
+      return orders.filter((o) => o.tanggal_daut === today || o.tanggal_kirim === today);
+    }
+    if (rangeMode === "besok") {
+      return orders.filter((o) => o.tanggal_daut === tomorrow || o.tanggal_kirim === tomorrow);
+    }
+    if (rangeMode === "hari_ini_besok") {
+      return orders.filter(
+        (o) =>
+          o.tanggal_daut === today ||
+          o.tanggal_kirim === today ||
+          o.tanggal_daut === tomorrow ||
+          o.tanggal_kirim === tomorrow
+      );
+    }
+    if (rangeMode === "7_hari") {
+      return orders.filter(
+        (o) =>
+          (o.tanggal_daut >= today && o.tanggal_daut <= next7) ||
+          (o.tanggal_kirim >= today && o.tanggal_kirim <= next7)
+      );
+    }
+    return orders;
+  }, [orders, selectedDate, rangeMode, today, tomorrow, next7]);
+
+  // Kelompokkan per tanggal (khusus Hari Ini & Besok, pisahkan secara tegas ke Hari Ini dan Besok)
   const groupedByDate = useMemo(() => {
+    if (!selectedDate && rangeMode === "hari_ini_besok") {
+      const todayItems = orders.filter((o) => o.tanggal_daut === today || o.tanggal_kirim === today);
+      const tomorrowItems = orders.filter(
+        (o) => o.tanggal_daut === tomorrow || o.tanggal_kirim === tomorrow
+      );
+      const groups: Array<[string, Pesanan[]]> = [];
+      if (todayItems.length > 0) groups.push([today, todayItems]);
+      if (tomorrowItems.length > 0) groups.push([tomorrow, tomorrowItems]);
+      return groups;
+    }
+
     const map = new Map<string, Pesanan[]>();
     for (const o of displayedOrders) {
-      const key = selectedDate || o.tanggal_daut;
+      const key =
+        selectedDate ||
+        (rangeMode === "hari_ini"
+          ? today
+          : rangeMode === "besok"
+            ? tomorrow
+            : o.tanggal_daut);
       const list = map.get(key) || [];
       list.push(o);
       map.set(key, list);
     }
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
-  }, [displayedOrders, selectedDate]);
+  }, [displayedOrders, orders, selectedDate, rangeMode, today, tomorrow]);
 
-  const tomorrow = addDaysISO(today, 1);
   const [yearNum, monthNum] = month.split("-").map(Number);
 
   return (
@@ -174,24 +220,57 @@ export default function JadwalPage() {
 
       {/* Ringkasan Hitungan */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-        <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-center">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedDate(null);
+            setRangeMode("hari_ini");
+          }}
+          className={`rounded-2xl bg-amber-50 border p-3 text-center cursor-pointer transition-all ${
+            !selectedDate && rangeMode === "hari_ini"
+              ? "border-amber-500 ring-2 ring-amber-400/40"
+              : "border-amber-200 hover:border-amber-400"
+          }`}
+        >
           <div className="text-xs font-semibold text-amber-800">Hari Ini</div>
           <div className="text-xl font-extrabold text-amber-900 tabular-nums mt-0.5">
             {counters.hari_ini}
           </div>
-        </div>
-        <div className="rounded-2xl bg-white border border-[#e2eadc] p-3 text-center">
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedDate(null);
+            setRangeMode("besok");
+          }}
+          className={`rounded-2xl bg-white border p-3 text-center cursor-pointer transition-all ${
+            !selectedDate && rangeMode === "besok"
+              ? "border-emerald-600 ring-2 ring-emerald-500/30"
+              : "border-[#e2eadc] hover:border-emerald-400"
+          }`}
+        >
           <div className="text-xs font-semibold text-[#586e60]">Besok</div>
           <div className="text-xl font-extrabold text-[#14261c] tabular-nums mt-0.5">
             {counters.besok}
           </div>
-        </div>
-        <div className="rounded-2xl bg-white border border-[#e2eadc] p-3 text-center">
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedDate(null);
+            setRangeMode("7_hari");
+          }}
+          className={`rounded-2xl bg-white border p-3 text-center cursor-pointer transition-all ${
+            !selectedDate && rangeMode === "7_hari"
+              ? "border-emerald-600 ring-2 ring-emerald-500/30"
+              : "border-[#e2eadc] hover:border-emerald-400"
+          }`}
+        >
           <div className="text-xs font-semibold text-[#586e60]">7 Hari</div>
           <div className="text-xl font-extrabold text-emerald-800 tabular-nums mt-0.5">
             {counters.minggu_ini}
           </div>
-        </div>
+        </button>
         <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3 text-center">
           <div className="text-xs font-semibold text-sky-800">Dikirim</div>
           <div className="text-xl font-extrabold text-sky-900 tabular-nums mt-0.5">
@@ -358,6 +437,35 @@ export default function JadwalPage() {
 
         {/* Agenda Detail per Tanggal (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
+          {/* Quick Range Tabs (Default: Hari Ini & Besok) */}
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { k: "hari_ini_besok", l: `Hari Ini & Besok (${counters.hari_ini + counters.besok})` },
+                { k: "hari_ini", l: `Hari Ini (${counters.hari_ini})` },
+                { k: "besok", l: `Besok (${counters.besok})` },
+                { k: "7_hari", l: `7 Hari (${counters.minggu_ini})` },
+                { k: "semua", l: "Semua Jadwal" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.k}
+                type="button"
+                onClick={() => {
+                  setSelectedDate(null);
+                  setRangeMode(tab.k);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                  !selectedDate && rangeMode === tab.k
+                    ? "bg-emerald-700 text-white border-emerald-700"
+                    : "bg-white text-[#3a5042] border-[#dce6d6] hover:bg-emerald-50"
+                }`}
+              >
+                {tab.l}
+              </button>
+            ))}
+          </div>
+
           {/* Filter Bar */}
           <div className="rounded-2xl bg-white border border-[#e2eadc] p-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
@@ -432,7 +540,13 @@ export default function JadwalPage() {
               <p className="text-xs text-[#586e60] mt-1">
                 {selectedDate
                   ? "Tidak ada jadwal tercatat pada tanggal ini."
-                  : "Semua jadwal aktif sudah selesai atau belum ada pesanan masuk."}
+                  : rangeMode === "hari_ini_besok"
+                    ? "Tidak ada jadwal daut atau kirim untuk hari ini dan besok. Pilih 'Semua Jadwal' atau klik tanggal di kalender untuk melihat tanggal lainnya."
+                    : rangeMode === "hari_ini"
+                      ? "Tidak ada jadwal daut atau kirim untuk hari ini."
+                      : rangeMode === "besok"
+                        ? "Tidak ada jadwal daut atau kirim untuk besok."
+                        : "Semua jadwal aktif sudah selesai atau belum ada pesanan masuk."}
               </p>
             </div>
           ) : (

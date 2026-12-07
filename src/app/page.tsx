@@ -37,9 +37,11 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [today, setToday] = useState("");
+  const [tomorrow, setTomorrow] = useState("");
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [batches, setBatches] = useState<BatchWithPreview[]>([]);
-  const [jadwalTerdekat, setJadwalTerdekat] = useState<Pesanan[]>([]);
+  const [jadwalHariIni, setJadwalHariIni] = useState<Pesanan[]>([]);
+  const [jadwalBesok, setJadwalBesok] = useState<Pesanan[]>([]);
 
   const [filter, setFilter] = useState<"semua" | "tersedia" | "siap_daut" | "habis">("semua");
   const [search, setSearch] = useState("");
@@ -61,9 +63,11 @@ export default function DashboardPage() {
         return;
       }
       setToday(json.today || "");
+      setTomorrow(json.tomorrow || "");
       setSummary(json.summary || null);
       setBatches(Array.isArray(json.batches) ? json.batches : []);
-      setJadwalTerdekat(Array.isArray(json.jadwal_terdekat) ? json.jadwal_terdekat : []);
+      setJadwalHariIni(Array.isArray(json.jadwal_hari_ini) ? json.jadwal_hari_ini : []);
+      setJadwalBesok(Array.isArray(json.jadwal_besok) ? json.jadwal_besok : []);
     } catch {
       setError("Tidak dapat terhubung ke server.");
     } finally {
@@ -176,7 +180,7 @@ export default function DashboardPage() {
             <span className="text-xs font-semibold text-[#586e60]">hari ini</span>
           </div>
           <div className="text-xs text-[#667a6e] mt-1">
-            {summary?.jadwal_minggu_ini ?? 0} jadwal dalam 7 hari ke depan
+            {summary?.jadwal_besok ?? 0} besok • {summary?.jadwal_minggu_ini ?? 0} dalam 7 hari
           </div>
         </div>
 
@@ -472,16 +476,16 @@ export default function DashboardPage() {
           )}
         </section>
 
-        {/* Jadwal Daut & Kirim Terdekat (4 cols on xl) */}
+        {/* Jadwal Daut & Kirim Hari Ini & Besok (4 cols on xl) */}
         <aside className="xl:col-span-4 space-y-3">
           <div className="rounded-2xl bg-white border border-[#e2eadc] p-4 shadow-2xs">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div>
                 <h2 className="text-base font-extrabold text-[#14261c]">
-                  Jadwal Daut & Kirim (7 Hari)
+                  Jadwal Daut & Kirim
                 </h2>
                 <p className="text-xs text-[#586e60]">
-                  Agenda cabut bibit, kirim & ambil terdekat
+                  Agenda cabut bibit, kirim & ambil hari ini & besok
                 </p>
               </div>
               <Link
@@ -499,82 +503,121 @@ export default function DashboardPage() {
                   <div key={i} className="h-20 rounded-xl bg-slate-100 animate-pulse" />
                 ))}
               </div>
-            ) : jadwalTerdekat.length === 0 ? (
+            ) : jadwalHariIni.length === 0 && jadwalBesok.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#d5e1ce] p-6 text-center text-xs text-[#667a6e]">
-                Tidak ada jadwal daut atau kirim dalam 7 hari ke depan.
+                Tidak ada jadwal daut atau kirim untuk hari ini dan besok.
               </div>
             ) : (
-              <div className="space-y-2.5">
-                {jadwalTerdekat.map((o) => {
-                  const isToday = o.tanggal_daut === today || o.tanggal_kirim === today;
-                  return (
-                    <div
-                      key={o.id}
-                      className={`rounded-xl border p-3 transition-colors ${
-                        isToday
-                          ? "bg-amber-50/70 border-amber-300"
-                          : "bg-[#fafcf8] border-[#e4ede0]"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-bold text-sm text-[#14261c] truncate">
-                              {o.nama_pembeli}
-                            </span>
-                            {isToday && (
-                              <span className="px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-xs font-bold">
-                                HARI INI
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs text-[#586e60] mt-0.5">
-                            {o.varietas} •{" "}
-                            <strong className="text-emerald-800">
-                              {formatJumlahPesanan(o.satuan_pilihan, o.jumlah_patok, o.jumlah_bijian)}
-                            </strong>
-                          </div>
-                        </div>
+              <div className="space-y-4">
+                {[
+                  {
+                    key: "hari_ini",
+                    badge: "HARI INI",
+                    dateLabel: today ? formatTanggalIndo(today, true) : "",
+                    items: jadwalHariIni,
+                    badgeClass: "bg-amber-500 text-white",
+                    cardClass: "bg-amber-50/70 border-amber-300",
+                    emptyText: "Tidak ada jadwal untuk hari ini.",
+                  },
+                  {
+                    key: "besok",
+                    badge: "BESOK",
+                    dateLabel: tomorrow ? formatTanggalIndo(tomorrow, true) : "",
+                    items: jadwalBesok,
+                    badgeClass: "bg-emerald-600 text-white",
+                    cardClass: "bg-[#fafcf8] border-emerald-200",
+                    emptyText: "Tidak ada jadwal untuk besok.",
+                  },
+                ].map((section) => (
+                  <div key={section.key} className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold shrink-0 ${
-                            o.metode_pengambilan === "dikirim"
-                              ? "bg-sky-100 text-sky-800"
-                              : "bg-slate-200 text-slate-700"
-                          }`}
+                          className={`px-2 py-0.5 rounded-md text-xs font-extrabold ${section.badgeClass}`}
                         >
-                          {o.metode_pengambilan === "dikirim" ? (
-                            <Truck className="w-3 h-3" />
-                          ) : (
-                            <Store className="w-3 h-3" />
-                          )}
-                          {o.metode_pengambilan === "dikirim" ? "Dikirim" : "Diambil"}
+                          {section.badge}
                         </span>
-                      </div>
-
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4a5e52]">
-                        <div>
-                          Daut: <strong>{formatTanggalIndo(o.tanggal_daut, true)}</strong>
-                          {o.tanggal_kirim !== o.tanggal_daut && (
-                            <span className="ml-1.5 text-sky-800">
-                              • Kirim: <strong>{formatTanggalIndo(o.tanggal_kirim, true)}</strong>
-                            </span>
-                          )}
-                        </div>
-                        {o.sisa_bayar > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => setBayarOrder(o)}
-                            className="font-bold text-amber-800 hover:underline cursor-pointer tabular-nums"
-                          >
-                            Sisa {formatRupiah(o.sisa_bayar)}
-                          </button>
-                        ) : (
-                          <span className="font-bold text-emerald-700">Lunas</span>
+                        {section.dateLabel && (
+                          <span className="text-xs font-semibold text-[#4a5e52]">
+                            {section.dateLabel}
+                          </span>
                         )}
                       </div>
+                      <span className="text-xs font-bold text-[#586e60] tabular-nums">
+                        {section.items.length} jadwal
+                      </span>
                     </div>
-                  );
-                })}
+
+                    {section.items.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-[#dce6d6] px-3 py-2.5 text-xs text-[#667a6e]">
+                        {section.emptyText}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {section.items.map((o) => (
+                          <div
+                            key={`${section.key}-${o.id}`}
+                            className={`rounded-xl border p-3 transition-colors ${section.cardClass}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="font-bold text-sm text-[#14261c] truncate">
+                                  {o.nama_pembeli}
+                                </div>
+                                <div className="text-xs text-[#586e60] mt-0.5">
+                                  {o.varietas} •{" "}
+                                  <strong className="text-emerald-800">
+                                    {formatJumlahPesanan(
+                                      o.satuan_pilihan,
+                                      o.jumlah_patok,
+                                      o.jumlah_bijian
+                                    )}
+                                  </strong>
+                                </div>
+                              </div>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold shrink-0 ${
+                                  o.metode_pengambilan === "dikirim"
+                                    ? "bg-sky-100 text-sky-800"
+                                    : "bg-slate-200 text-slate-700"
+                                }`}
+                              >
+                                {o.metode_pengambilan === "dikirim" ? (
+                                  <Truck className="w-3 h-3" />
+                                ) : (
+                                  <Store className="w-3 h-3" />
+                                )}
+                                {o.metode_pengambilan === "dikirim" ? "Dikirim" : "Diambil"}
+                              </span>
+                            </div>
+
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4a5e52]">
+                              <div>
+                                Daut: <strong>{formatTanggalIndo(o.tanggal_daut, true)}</strong>
+                                {o.tanggal_kirim !== o.tanggal_daut && (
+                                  <span className="ml-1.5 text-sky-800">
+                                    • Kirim: <strong>{formatTanggalIndo(o.tanggal_kirim, true)}</strong>
+                                  </span>
+                                )}
+                              </div>
+                              {o.sisa_bayar > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setBayarOrder(o)}
+                                  className="font-bold text-amber-800 hover:underline cursor-pointer tabular-nums"
+                                >
+                                  Sisa {formatRupiah(o.sisa_bayar)}
+                                </button>
+                              ) : (
+                                <span className="font-bold text-emerald-700">Lunas</span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </div>

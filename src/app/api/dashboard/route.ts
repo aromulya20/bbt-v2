@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const today = getTodayISO();
+    const tomorrow = addDaysISO(today, 1);
     const next7 = addDaysISO(today, 7);
     const monthStart = `${today.slice(0, 7)}-01`;
     const [yearNum, monthNum] = today.slice(0, 7).split("-").map(Number);
@@ -58,6 +59,11 @@ export async function GET(req: NextRequest) {
         o.status_pesanan !== "selesai" &&
         (o.tanggal_daut === today || o.tanggal_kirim === today)
     );
+    const jadwalBesok = activeOrders.filter(
+      (o) =>
+        o.status_pesanan !== "selesai" &&
+        (o.tanggal_daut === tomorrow || o.tanggal_kirim === tomorrow)
+    );
     const jadwalMingguIni = activeOrders.filter(
       (o) =>
         o.status_pesanan !== "selesai" &&
@@ -86,6 +92,7 @@ export async function GET(req: NextRequest) {
       total_bijian_terjual: activeBatches.reduce((acc, b) => acc + b.terjual_bijian, 0),
       pesanan_aktif: activeOrders.filter((o) => o.status_pesanan !== "selesai").length,
       jadwal_hari_ini: jadwalHariIni.length,
+      jadwal_besok: jadwalBesok.length,
       jadwal_minggu_ini: jadwalMingguIni.length,
       kas_masuk_hari_ini: Number(payTodayRows[0]?.total || 0),
       kas_masuk_bulan_ini: Number(payMonthRows[0]?.total || 0),
@@ -100,11 +107,21 @@ export async function GET(req: NextRequest) {
       pesanan_terbaru: (ordersByBatch[b.id] || []).slice(0, 4),
     }));
 
+    const seenTodayTomorrow = new Set<number>();
+    const jadwalHariIniBesok = [...jadwalHariIni, ...jadwalBesok].filter((o) => {
+      if (seenTodayTomorrow.has(o.id)) return false;
+      seenTodayTomorrow.add(o.id);
+      return true;
+    });
+
     return NextResponse.json({
       today,
+      tomorrow,
       summary,
       batches: batchesWithPreview,
-      jadwal_terdekat: jadwalMingguIni.slice(0, 8),
+      jadwal_hari_ini: jadwalHariIni,
+      jadwal_besok: jadwalBesok,
+      jadwal_terdekat: jadwalHariIniBesok,
     });
   } catch (err) {
     const formatted = formatDbError(err);
