@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getApiSession, unauthorizedResponse } from "@/lib/auth";
 import { formatDbError, query, type DbRow } from "@/lib/db";
 import { addDaysISO, getTodayISO, normalizePatok } from "@/lib/format";
 import { mapOrderRow, mapPaymentRow } from "@/lib/queries";
@@ -36,6 +37,9 @@ function formatShortDayMonth(dateISO: string): string {
 }
 
 export async function GET(req: NextRequest) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { searchParams } = new URL(req.url);
     const today = getTodayISO();

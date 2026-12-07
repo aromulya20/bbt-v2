@@ -2,11 +2,10 @@ import mysql, { Pool as MysqlPool, PoolOptions as MysqlPoolOptions } from "mysql
 import { Pool as PgPool, PoolConfig as PgPoolConfig, types as pgTypes } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
 
-// Ensure PostgreSQL returns DATE/TIMESTAMP as ISO strings (preventing timezone drift)
-// and BIGINT/NUMERIC as JS numbers (matching mysql2's dateStrings & decimalNumbers)
+// Ensure PostgreSQL returns DATE as YYYY-MM-DD strings (preventing timezone drift)
+// and BIGINT/NUMERIC as JS numbers (matching mysql2's dateStrings & decimalNumbers).
+// Leave TIMESTAMP/TIMESTAMPTZ as native JS Date objects for Better Auth compatibility.
 pgTypes.setTypeParser(1082, (val: string) => val); // DATE -> YYYY-MM-DD
-pgTypes.setTypeParser(1114, (val: string) => val); // TIMESTAMP
-pgTypes.setTypeParser(1184, (val: string) => val); // TIMESTAMPTZ
 pgTypes.setTypeParser(20, (val: string) => Number(val)); // INT8 / BIGINT
 pgTypes.setTypeParser(1700, (val: string) => Number(val)); // NUMERIC / DECIMAL
 
@@ -161,7 +160,7 @@ function buildPgPoolConfig(connectionString: string): PgPoolConfig {
   return config;
 }
 
-function buildMysqlPoolConfig(): MysqlPoolOptions {
+export function buildMysqlPoolConfig(): MysqlPoolOptions {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   const isMysqlUrl = Boolean(databaseUrl && /^mysql2?:\/\//i.test(databaseUrl));
   const useSsl =
@@ -227,7 +226,7 @@ function buildMysqlPoolConfig(): MysqlPoolOptions {
   return config;
 }
 
-function getPgPool(): PgPool {
+export function getPgPool(): PgPool {
   if (!global.__pgPool) {
     const url = resolvePostgresUrl();
     if (!url) {

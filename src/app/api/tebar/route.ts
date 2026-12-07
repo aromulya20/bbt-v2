@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getApiSession, unauthorizedResponse } from "@/lib/auth";
 import { execute, formatDbError } from "@/lib/db";
 import { normalizePatok } from "@/lib/format";
 import { generateKodeBatch, getKelompokTebarById, listKelompokTebar } from "@/lib/queries";
@@ -19,6 +20,9 @@ const createBatchSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status") || "semua";
@@ -35,6 +39,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const body = await req.json();
     const parsed = createBatchSchema.safeParse(body);

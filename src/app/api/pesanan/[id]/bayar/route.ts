@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getApiSession, unauthorizedResponse } from "@/lib/auth";
 import { formatDbError, getConnection, type DbConnection } from "@/lib/db";
 import { getTodayISO } from "@/lib/format";
 import { getPesananById, listPembayaranByPesanan } from "@/lib/queries";
@@ -20,6 +21,9 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   let conn: DbConnection | null = null;
   let inTx = false;
 

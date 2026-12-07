@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getApiSession, unauthorizedResponse } from "@/lib/auth";
 import { formatDbError, getConnection, type DbConnection, type DbRow } from "@/lib/db";
 import { formatPatok, normalizePatok, patokFromSatuan } from "@/lib/format";
 import { getPesananById, listPembayaranByPesanan } from "@/lib/queries";
@@ -53,9 +54,12 @@ async function syncBatchStatus(conn: DbConnection, batchId: number) {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { id } = await context.params;
     const orderId = Number(id);
@@ -83,6 +87,9 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   let conn: DbConnection | null = null;
   let inTx = false;
 
@@ -282,9 +289,12 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   let conn: DbConnection | null = null;
   let inTx = false;
 

@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { getApiSession, unauthorizedResponse } from "@/lib/auth";
 import { formatDbError, query } from "@/lib/db";
 import { addDaysISO, getTodayISO, normalizePatok } from "@/lib/format";
 import { listKelompokTebar, listPesanan } from "@/lib/queries";
@@ -6,7 +7,10 @@ import type { DashboardSummary } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const today = getTodayISO();
     const next7 = addDaysISO(today, 7);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getApiSession, unauthorizedResponse } from "@/lib/auth";
 import { execute, formatDbError } from "@/lib/db";
 import { normalizePatok } from "@/lib/format";
 import { getKelompokTebarById, listPesanan } from "@/lib/queries";
@@ -20,9 +21,12 @@ const updateBatchSchema = z.object({
 });
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { id } = await context.params;
     const batchId = Number(id);
@@ -50,6 +54,9 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { id } = await context.params;
     const batchId = Number(id);
@@ -132,9 +139,12 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { id } = await context.params;
     const batchId = Number(id);

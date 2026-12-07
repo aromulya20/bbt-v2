@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getApiSession, unauthorizedResponse } from "@/lib/auth";
 import { formatDbError, getConnection, type DbConnection } from "@/lib/db";
 import { formatPatok, getTodayISO, normalizePatok, patokFromSatuan } from "@/lib/format";
 import { generateKodePesanan, getPesananById, listPesanan } from "@/lib/queries";
@@ -45,6 +46,9 @@ const createPesananSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { searchParams } = new URL(req.url);
     const batchIdParam = searchParams.get("kelompok_tebar_id");
@@ -68,6 +72,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   let conn: DbConnection | null = null;
   let inTx = false;
 

@@ -2,18 +2,21 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   CalendarClock,
   Database,
   LayoutDashboard,
+  LogOut,
   RefreshCw,
   ShoppingBag,
   Sprout,
   AlertTriangle,
   CheckCircle2,
+  User,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", shortLabel: "Beranda", icon: LayoutDashboard },
@@ -25,6 +28,12 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const isAuthPage = pathname === "/login";
+
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const [signingOut, setSigningOut] = useState(false);
+
   const [dbState, setDbState] = useState<{
     checked: boolean;
     ok: boolean;
@@ -64,8 +73,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    checkHealth();
-  }, []);
+    if (!isAuthPage) {
+      checkHealth();
+    }
+  }, [isAuthPage]);
+
+  useEffect(() => {
+    if (!isAuthPage && !sessionPending && !session?.user) {
+      router.replace("/login");
+    }
+  }, [isAuthPage, sessionPending, session, router]);
 
   const handleInitTables = async () => {
     setSettingUp(true);
@@ -86,6 +103,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setSettingUp(false);
     }
   };
+
+  const handleLogout = async () => {
+    setSigningOut(true);
+    try {
+      await authClient.signOut();
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  if (isAuthPage) {
+    return <>{children}</>;
+  }
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
@@ -116,14 +148,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     : "text-emerald-100/75 hover:bg-white/5 hover:text-white"
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? "text-emerald-300" : "text-emerald-200/70"}`} />
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${active ? "text-emerald-300" : "text-emerald-200/70"}`}
+                />
                 <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/10">
+        <div className="p-4 border-t border-white/10 space-y-3">
+          {/* User Account & Logout */}
+          {session?.user && (
+            <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs space-y-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/25 text-emerald-200 flex items-center justify-center shrink-0">
+                  <User className="w-3.5 h-3.5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-semibold text-white truncate">{session.user.name}</div>
+                  <div className="text-[11px] text-emerald-200/70 truncate">
+                    {session.user.email}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={signingOut}
+                className="w-full py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-rose-500/25 text-emerald-100 hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                {signingOut ? "Keluar..." : "Keluar"}
+              </button>
+            </div>
+          )}
+
+          {/* DB Status */}
           <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-3 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-emerald-100/80 font-medium">
@@ -161,12 +222,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <div className="font-bold text-base leading-none">SiPadi</div>
-            <div className="text-[11px] text-emerald-200/80 mt-0.5">Manajemen Benih Padi</div>
+            <div className="text-[11px] text-emerald-200/80 mt-0.5">
+              {session?.user?.name || "Manajemen Benih Padi"}
+            </div>
           </div>
         </Link>
-        <div className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-emerald-100 font-medium">
-          {NAV_ITEMS.find((n) => (n.href === "/" ? pathname === "/" : pathname.startsWith(n.href)))
-            ?.shortLabel || "SiPadi"}
+        <div className="flex items-center gap-2">
+          <div className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-emerald-100 font-medium">
+            {NAV_ITEMS.find((n) => (n.href === "/" ? pathname === "/" : pathname.startsWith(n.href)))
+              ?.shortLabel || "SiPadi"}
+          </div>
+          {session?.user && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={signingOut}
+              aria-label="Keluar"
+              className="p-2 rounded-lg bg-white/10 hover:bg-rose-500/30 text-emerald-100 cursor-pointer disabled:opacity-60"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -186,7 +262,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
                     <p className="text-amber-800 mt-0.5 text-xs sm:text-sm">
                       {dbState.error ||
-                        "Klik tombol di samping untuk membuat tabel kelompok_tebar, pesanan, dan pembayaran secara otomatis."}
+                        "Klik tombol di samping untuk membuat seluruh tabel aplikasi & login secara otomatis."}
                     </p>
                     {setupMessage && (
                       <p className="mt-1.5 text-xs font-medium flex items-center gap-1.5 text-emerald-800">
@@ -253,4 +329,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-

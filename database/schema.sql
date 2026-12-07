@@ -70,3 +70,55 @@ CREATE TABLE IF NOT EXISTS pembayaran (
   INDEX idx_pembayaran_pesanan (pesanan_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+
+-- Tabel Autentikasi (Better Auth)
+CREATE TABLE IF NOT EXISTS `user` (
+  id VARCHAR(255) NOT NULL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  emailVerified BOOLEAN NOT NULL DEFAULT FALSE,
+  image TEXT NULL,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `session` (
+  id VARCHAR(255) NOT NULL PRIMARY KEY,
+  expiresAt DATETIME(3) NOT NULL,
+  token VARCHAR(255) NOT NULL UNIQUE,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  ipAddress TEXT NULL,
+  userAgent TEXT NULL,
+  userId VARCHAR(255) NOT NULL,
+  CONSTRAINT fk_session_user FOREIGN KEY (userId) REFERENCES `user`(id) ON DELETE CASCADE,
+  INDEX idx_session_userId (userId)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `account` (
+  id VARCHAR(255) NOT NULL PRIMARY KEY,
+  accountId TEXT NOT NULL,
+  providerId TEXT NOT NULL,
+  userId VARCHAR(255) NOT NULL,
+  accessToken TEXT NULL,
+  refreshToken TEXT NULL,
+  idToken TEXT NULL,
+  accessTokenExpiresAt DATETIME(3) NULL,
+  refreshTokenExpiresAt DATETIME(3) NULL,
+  scope TEXT NULL,
+  password TEXT NULL,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_account_user FOREIGN KEY (userId) REFERENCES `user`(id) ON DELETE CASCADE,
+  INDEX idx_account_userId (userId)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `verification` (
+  id VARCHAR(255) NOT NULL PRIMARY KEY,
+  identifier VARCHAR(255) NOT NULL,
+  value TEXT NOT NULL,
+  expiresAt DATETIME(3) NOT NULL,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX idx_verification_identifier (identifier)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

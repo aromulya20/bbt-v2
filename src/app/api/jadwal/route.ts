@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getApiSession, unauthorizedResponse } from "@/lib/auth";
 import { formatDbError } from "@/lib/db";
 import { addDaysISO, getTodayISO } from "@/lib/format";
 import { listPesanan } from "@/lib/queries";
@@ -6,6 +7,9 @@ import { listPesanan } from "@/lib/queries";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const session = await getApiSession(req);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { searchParams } = new URL(req.url);
     const today = getTodayISO();
