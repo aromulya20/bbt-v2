@@ -167,9 +167,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar */}
       <aside className="no-print hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-[#0f3d26] text-white border-r border-emerald-950/40 z-30">
         <div className="px-5 py-5 border-b border-white/10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
-            <Sprout className="w-5 h-5 text-emerald-300" />
-          </div>
+          <img
+            src="/icon.svg"
+            alt="Logo SiPadi"
+            width={42}
+            height={42}
+            className="w-10 h-10 rounded-xl shadow-xs shrink-0"
+          />
           <div className="min-w-0">
             <div className="font-bold text-lg leading-tight tracking-tight">SiPadi</div>
             <div className="text-xs text-emerald-200/80 truncate">Stok & Pesanan Benih</div>
@@ -281,9 +285,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Top Header */}
       <header className="no-print lg:hidden sticky top-0 z-30 bg-[#0f3d26] text-white px-4 py-3 flex items-center justify-between shadow-xs">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
-            <Sprout className="w-4 h-4 text-emerald-300" />
-          </div>
+          <img
+            src="/icon.svg"
+            alt="Logo SiPadi"
+            width={36}
+            height={36}
+            className="w-9 h-9 rounded-lg shadow-xs shrink-0"
+          />
           <div>
             <div className="font-bold text-base leading-none">SiPadi</div>
             <div className="text-xs text-emerald-200/85 mt-0.5">

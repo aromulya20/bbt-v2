@@ -11,7 +11,6 @@ import {
   Lock,
   LogIn,
   Mail,
-  Sprout,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
@@ -125,9 +124,13 @@ function LoginFormContent() {
       <div className="w-full max-w-md space-y-4">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#0f3d26] text-emerald-300 flex items-center justify-center shadow-sm">
-            <Sprout className="w-7 h-7" />
-          </div>
+          <img
+            src="/icon.svg"
+            alt="Logo SiPadi"
+            width={64}
+            height={64}
+            className="w-16 h-16 mx-auto rounded-2xl shadow-sm"
+          />
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-[#14261c]">SiPadi</h1>
             <p className="text-xs sm:text-sm text-[#586e60]">
