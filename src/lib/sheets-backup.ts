@@ -44,11 +44,12 @@ export async function runGoogleSheetsBackup(
   const syncedAt = formatWibTimestamp();
 
   if (!cfg.configured) {
+    const runtimeEnv = process.env.VERCEL_ENV || (process.env.VERCEL ? "vercel" : "local");
+    const relatedKeys = Object.keys(process.env).filter((k) => /SHEET|BACKUP/i.test(k));
     return {
       ok: false,
       skipped: true,
-      message:
-        "GOOGLE_SHEETS_WEBHOOK_URL belum diisi di Environment Variables Vercel. Lihat scripts/google-sheets-backup.gs untuk panduan setup 2 menit.",
+      message: `GOOGLE_SHEETS_WEBHOOK_URL belum terbaca di environment "${runtimeEnv}" (key terkait yang terbaca: ${relatedKeys.length ? relatedKeys.join(", ") : "tidak ada"}). Pastikan variabel dicentang untuk Production & Preview di Vercel lalu Redeploy, dan buka domain Vercel (bukan localhost).`,
       syncedAt,
       pesananCount: 0,
       tebarCount: 0,
