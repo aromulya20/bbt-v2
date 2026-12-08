@@ -3,8 +3,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   BarChart3,
+  CheckCircle2,
   Download,
+  ExternalLink,
+  FileSpreadsheet,
   Printer,
+  RefreshCw,
   ShoppingBag,
   Sprout,
   TrendingUp,
@@ -30,6 +34,13 @@ export default function LaporanPage() {
   const [data, setData] = useState<LaporanResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [sheetsStatus, setSheetsStatus] = useState<{
+    configured: boolean;
+    sheetUrl: string | null;
+  }>({ configured: false, sheetUrl: null });
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadLaporan = useCallback(async () => {
     setLoading(true);
@@ -57,6 +68,50 @@ export default function LaporanPage() {
   useEffect(() => {
     loadLaporan();
   }, [loadLaporan]);
+
+  useEffect(() => {
+    fetch("/api/backup/sheets", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json) {
+          setSheetsStatus({
+            configured: Boolean(json.configured),
+            sheetUrl: json.sheetUrl || null,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleBackupSheets = async () => {
+    setBackingUp(true);
+    setBackupMessage(null);
+    try {
+      const res = await fetch("/api/backup/sheets", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setBackupMessage({
+          ok: false,
+          text: json.error || "Gagal melakukan backup ke Google Sheets.",
+        });
+        return;
+      }
+      if (json.sheetUrl) {
+        setSheetsStatus((prev) => ({ ...prev, configured: true, sheetUrl: json.sheetUrl }));
+      }
+      setBackupMessage({
+        ok: true,
+        text: json.message || "Backup ke Google Sheets berhasil!",
+      });
+    } catch {
+      setBackupMessage({
+        ok: false,
+        text: "Tidak dapat terhubung ke server saat backup Google Sheets.",
+      });
+    } finally {
+      setBackingUp(false);
+    }
+  };
 
   const handleExportCsv = () => {
     if (!data) return;
@@ -106,7 +161,31 @@ export default function LaporanPage() {
           </p>
         </div>
 
-        <div className="no-print flex items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleBackupSheets}
+            disabled={backingUp}
+            className="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
+            {backingUp ? (
+              <RefreshCw className="w-4 h-4 animate-spin text-emerald-700" />
+            ) : (
+              <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+            )}
+            {backingUp ? "Membackup..." : "Backup ke Sheets"}
+          </button>
+          {sheetsStatus.sheetUrl && (
+            <a
+              href={sheetsStatus.sheetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-[#d6e1cf] text-[#2d4235] text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-4 h-4 text-emerald-700" />
+              Buka Sheets
+            </a>
+          )}
           <button
             type="button"
             onClick={handleExportCsv}
@@ -126,6 +205,20 @@ export default function LaporanPage() {
           </button>
         </div>
       </div>
+
+      {/* Info & Status Backup Harian Google Sheets */}
+      {backupMessage && (
+        <div
+          className={`no-print p-3.5 rounded-2xl border text-xs sm:text-sm flex items-start gap-2.5 ${
+            backupMessage.ok
+              ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+              : "bg-amber-50 border-amber-300 text-amber-950"
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{backupMessage.text}</span>
+        </div>
+      )}
 
       {/* Period Controls */}
       <div className="no-print rounded-2xl bg-white border border-[#e2eadc] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
