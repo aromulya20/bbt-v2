@@ -56,6 +56,12 @@ export async function runGoogleSheetsBackup(
     };
   }
 
+  if (!cfg.webhookUrl.includes("script.google.com/macros/s/") || !cfg.webhookUrl.endsWith("/exec")) {
+    throw new Error(
+      "Format GOOGLE_SHEETS_WEBHOOK_URL salah. Harus URL Web App Google Apps Script yang diawali https://script.google.com/macros/s/... dan berakhiran /exec (bukan link spreadsheet)."
+    );
+  }
+
   const [orders, batches] = await Promise.all([listPesanan(), listKelompokTebar()]);
 
   const pesananHeaders = [
@@ -179,10 +185,15 @@ export async function runGoogleSheetsBackup(
     parsed = null;
   }
 
-  if (!res.ok || (parsed && parsed.ok === false)) {
+  if (!res.ok || !parsed || parsed.ok !== true) {
+    if (!parsed) {
+      throw new Error(
+        `Google Apps Script tidak mengembalikan JSON (HTTP ${res.status}). Pastikan di Apps Script → Deploy → Manage deployments, "Who has access" dipilih "Anyone" (Siapa saja), lalu Redeploy.`
+      );
+    }
     throw new Error(
-      parsed?.error ||
-        `Gagal mengirim backup ke Google Sheets (HTTP ${res.status}). Pastikan Web App Apps Script sudah di-deploy dengan akses "Anyone".`
+      parsed.error ||
+        `Gagal mengirim backup ke Google Sheets (HTTP ${res.status}). Periksa GOOGLE_SHEETS_WEBHOOK_URL dan GOOGLE_SHEETS_WEBHOOK_SECRET.`
     );
   }
 
