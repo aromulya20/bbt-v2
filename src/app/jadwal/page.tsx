@@ -110,6 +110,22 @@ export default function JadwalPage() {
     loadJadwal();
   }, [loadJadwal]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const range = params.get("range");
+    if (
+      range === "hari_ini_besok" ||
+      range === "hari_ini" ||
+      range === "besok" ||
+      range === "7_hari" ||
+      range === "semua"
+    ) {
+      setSelectedDate(null);
+      setRangeMode(range);
+    }
+  }, []);
+
   const handleUpdateStatus = async (order: Pesanan, nextStatus: StatusPesanan) => {
     setUpdatingId(order.id);
     setError(null);
