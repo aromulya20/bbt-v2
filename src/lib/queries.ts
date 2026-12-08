@@ -316,22 +316,30 @@ export async function listPembayaranByPesanan(pesananId: number): Promise<Pembay
 export async function generateKodeBatch(tanggalTebar: string): Promise<string> {
   const compact = tanggalTebar.replace(/-/g, "");
   const prefix = `TBR-${compact}-`;
-  const rows = await query<{ cnt: number }>(
-    `SELECT COUNT(*) AS cnt FROM kelompok_tebar WHERE kode_batch LIKE ?`,
+  const rows = await query<{ kode_batch: string }>(
+    `SELECT kode_batch FROM kelompok_tebar WHERE kode_batch LIKE ?`,
     [`${prefix}%`]
   );
-  const seq = Number(rows[0]?.cnt || 0) + 1;
-  return `${prefix}${String(seq).padStart(2, "0")}`;
+  let maxSeq = 0;
+  for (const r of rows) {
+    const num = Number(String(r.kode_batch || "").slice(prefix.length));
+    if (Number.isInteger(num) && num > maxSeq) maxSeq = num;
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(2, "0")}`;
 }
 
 export async function generateKodePesanan(tanggalPesan: string): Promise<string> {
   const compact = tanggalPesan.replace(/-/g, "");
   const prefix = `PSN-${compact}-`;
-  const rows = await query<{ cnt: number }>(
-    `SELECT COUNT(*) AS cnt FROM pesanan WHERE kode_pesanan LIKE ?`,
+  const rows = await query<{ kode_pesanan: string }>(
+    `SELECT kode_pesanan FROM pesanan WHERE kode_pesanan LIKE ?`,
     [`${prefix}%`]
   );
-  const seq = Number(rows[0]?.cnt || 0) + 1;
-  return `${prefix}${String(seq).padStart(3, "0")}`;
+  let maxSeq = 0;
+  for (const r of rows) {
+    const num = Number(String(r.kode_pesanan || "").slice(prefix.length));
+    if (Number.isInteger(num) && num > maxSeq) maxSeq = num;
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(3, "0")}`;
 }
 

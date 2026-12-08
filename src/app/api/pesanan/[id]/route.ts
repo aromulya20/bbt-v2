@@ -206,6 +206,16 @@ export async function PUT(
 
     const newHargaTotal = d.harga_total !== undefined ? Math.round(d.harga_total) : Number(existing.harga_total);
     const totalDibayar = Number(existing.total_dibayar || 0);
+    if (newHargaTotal < totalDibayar) {
+      await conn.rollback();
+      inTx = false;
+      return NextResponse.json(
+        {
+          error: `Total harga baru (Rp ${newHargaTotal.toLocaleString("id-ID")}) tidak boleh lebih kecil dari nominal yang sudah dibayar (Rp ${totalDibayar.toLocaleString("id-ID")}).`,
+        },
+        { status: 400 }
+      );
+    }
     let newStatusBayar: "belum_bayar" | "dp" | "lunas" = "belum_bayar";
     if (newHargaTotal > 0 && totalDibayar >= newHargaTotal) {
       newStatusBayar = "lunas";

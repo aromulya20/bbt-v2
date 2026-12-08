@@ -53,7 +53,8 @@ export async function GET(req: NextRequest) {
 
     if (periode === "harian") {
       // Default: bulan terpilih (YYYY-MM), pecah per tanggal
-      const monthStr = searchParams.get("month") || today.slice(0, 7);
+      const rawMonth = searchParams.get("month") || "";
+      const monthStr = /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth) ? rawMonth : today.slice(0, 7);
       const [y, m] = monthStr.split("-").map(Number);
       const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
       startDate = `${monthStr}-01`;
@@ -72,9 +73,11 @@ export async function GET(req: NextRequest) {
         });
       }
     } else if (periode === "mingguan") {
-      // Default: 12 minggu terakhir sampai minggu ini (atau sesuai parameter anchor/end)
-      const weeksCount = Math.min(24, Math.max(4, Number(searchParams.get("weeks") || 8)));
-      const endAnchor = searchParams.get("end") || today;
+      // Default: 8 minggu terakhir sampai minggu ini (atau sesuai parameter anchor/end)
+      const parsedWeeks = Number(searchParams.get("weeks") || 8);
+      const weeksCount = Number.isFinite(parsedWeeks) ? Math.min(24, Math.max(4, Math.round(parsedWeeks))) : 8;
+      const rawEnd = searchParams.get("end") || "";
+      const endAnchor = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(rawEnd) ? rawEnd : today;
       const lastWeekStart = getWeekStartMonday(endAnchor);
       const firstWeekStart = addDaysISO(lastWeekStart, -(weeksCount - 1) * 7);
       startDate = firstWeekStart;
@@ -95,7 +98,8 @@ export async function GET(req: NextRequest) {
       }
     } else {
       // bulanan: 1 tahun penuh (Jan..Des)
-      const yearStr = searchParams.get("year") || today.slice(0, 4);
+      const rawYear = searchParams.get("year") || "";
+      const yearStr = /^\d{4}$/.test(rawYear) ? rawYear : today.slice(0, 4);
       startDate = `${yearStr}-01-01`;
       endDate = `${yearStr}-12-31`;
 

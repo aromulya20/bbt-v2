@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const today = getTodayISO();
-    const month = searchParams.get("month") || today.slice(0, 7); // YYYY-MM
+    const rawMonth = searchParams.get("month") || "";
+    const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth) ? rawMonth : today.slice(0, 7); // YYYY-MM
     const metode = searchParams.get("metode") || "semua"; // semua | dikirim | diambil
     const status = searchParams.get("status") || "aktif"; // aktif | semua | terjadwal | sudah_daut | selesai
 
@@ -41,8 +42,7 @@ export async function GET(req: NextRequest) {
       return dateSummary[dt];
     };
 
-    for (const o of orders) {
-      if (o.status_pesanan === "dibatalkan") continue;
+    for (const o of filtered) {
       if (o.tanggal_daut.startsWith(month)) {
         const entry = ensureDate(o.tanggal_daut);
         entry.dautCount += 1;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Truck, Store, Wallet, AlertCircle } from "lucide-react";
 import { Modal } from "./Modal";
 import {
@@ -51,8 +51,10 @@ export function PesananFormModal({
   const [kirimTersendiri, setKirimTersendiri] = useState(false);
   const [metodePengambilan, setMetodePengambilan] = useState<MetodePengambilan>("diambil");
   const [catatan, setCatatan] = useState("");
+  const [dautManuallyEdited, setDautManuallyEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const prevOpenRef = useRef(false);
 
   const availableBatches = useMemo(() => {
     return batches.filter((b) => {
@@ -62,8 +64,13 @@ export function PesananFormModal({
   }, [batches, initialData]);
 
   useEffect(() => {
-    if (!open) return;
+    const justOpened = open && !prevOpenRef.current;
+    prevOpenRef.current = open;
+    if (!justOpened) return;
+
     setError(null);
+    setDautManuallyEdited(false);
+    const nowISO = getTodayISO();
 
     if (initialData) {
       setBatchId(String(initialData.kelompok_tebar_id));
@@ -107,14 +114,14 @@ export function PesananFormModal({
       const suggestedDaut =
         preferred && preferred.umur_hari < 20
           ? addDaysISO(preferred.tanggal_tebar, 20)
-          : addDaysISO(today, 1);
+          : addDaysISO(nowISO, 1);
       setTanggalDaut(suggestedDaut);
       setTanggalKirim(suggestedDaut);
       setKirimTersendiri(false);
       setMetodePengambilan("diambil");
       setCatatan("");
     }
-  }, [open, initialData, defaultBatchId, availableBatches, today]);
+  }, [open, initialData, defaultBatchId, availableBatches]);
 
   const selectedBatch = useMemo(
     () => batches.find((b) => b.id === Number(batchId)) || null,
@@ -156,11 +163,30 @@ export function PesananFormModal({
 
   const hargaNum = Math.max(0, Number(hargaTotal) || 0);
   const dpNum = bayarLunas ? hargaNum : Math.max(0, Number(dpAwal) || 0);
+  const dpMelebihiHarga = !initialData && !bayarLunas && dpNum > hargaNum;
   const sisaTagihan = Math.max(0, hargaNum - dpNum);
   const umurSaatDaut =
     selectedBatch && tanggalDaut ? Math.max(0, diffDays(selectedBatch.tanggal_tebar, tanggalDaut)) : null;
 
+  const handleBatchChange = (nextId: string) => {
+    setBatchId(nextId);
+    if (!initialData && !dautManuallyEdited) {
+      const nextBatch = batches.find((b) => b.id === Number(nextId));
+      if (nextBatch) {
+        const suggested =
+          nextBatch.umur_hari < 20
+            ? addDaysISO(nextBatch.tanggal_tebar, 20)
+            : addDaysISO(today, 1);
+        setTanggalDaut(suggested);
+        if (!kirimTersendiri) {
+          setTanggalKirim(suggested);
+        }
+      }
+    }
+  };
+
   const handleTanggalDautChange = (val: string) => {
+    setDautManuallyEdited(true);
     setTanggalDaut(val);
     if (!kirimTersendiri) {
       setTanggalKirim(val);
@@ -178,6 +204,10 @@ export function PesananFormModal({
       setError(
         `Stok ${selectedBatch?.varietas} tersisa ${formatPatok(effectiveAvailablePatok)}, tidak cukup untuk ${formatPatok(estimatedPatokOrder)}.`
       );
+      return;
+    }
+    if (dpMelebihiHarga) {
+      setError("Nominal DP tidak boleh melebihi total harga pesanan.");
       return;
     }
 
@@ -254,7 +284,7 @@ export function PesananFormModal({
           <select
             required
             value={batchId}
-            onChange={(e) => setBatchId(e.target.value)}
+            onChange={(e) => handleBatchChange(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-[#d6e1cf] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
           >
             <option value="">-- Pilih Kelompok Tebar --</option>
@@ -501,6 +531,12 @@ export function PesananFormModal({
             )}
           </div>
 
+          {dpMelebihiHarga && (
+            <div className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl">
+              Nominal DP ({formatRupiah(dpNum)}) tidak boleh melebihi total harga ({formatRupiah(hargaNum)}).
+            </div>
+          )}
+
           {!initialData && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
               <div className="flex items-center gap-2">
@@ -644,7 +680,7 @@ export function PesananFormModal({
           </button>
           <button
             type="submit"
-            disabled={saving || overStock}
+            disabled={saving || overStock || dpMelebihiHarga}
             className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs disabled:opacity-60 cursor-pointer"
           >
             {saving

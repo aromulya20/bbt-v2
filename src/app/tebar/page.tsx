@@ -93,13 +93,23 @@ export default function TebarPage() {
   };
 
   const handleMarkSelesai = async (batch: KelompokTebar) => {
+    setError(null);
     const nextStatus = batch.status === "selesai" ? "aktif" : "selesai";
-    const res = await fetch(`/api/tebar/${batch.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: nextStatus }),
-    });
-    if (res.ok) loadBatches();
+    try {
+      const res = await fetch(`/api/tebar/${batch.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Gagal memperbarui status kelompok tebar.");
+        return;
+      }
+      loadBatches();
+    } catch {
+      setError("Gagal terhubung ke server saat memperbarui status.");
+    }
   };
 
   const totalBobot = batches.reduce((s, b) => s + b.bobot_kg, 0);

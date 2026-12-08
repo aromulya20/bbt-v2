@@ -92,13 +92,21 @@ export async function PUT(
       );
     }
 
+    const isHabis = newEstimasi - existing.terjual_patok <= 0.0005;
     const newStatus =
-      d.status ??
-      (existing.status === "selesai"
+      d.status === "selesai"
         ? "selesai"
-        : newEstimasi - existing.terjual_patok <= 0.0005
+        : d.status === "habis"
           ? "habis"
-          : "aktif");
+          : d.status === "aktif"
+            ? isHabis
+              ? "habis"
+              : "aktif"
+            : existing.status === "selesai"
+              ? "selesai"
+              : isHabis
+                ? "habis"
+                : "aktif";
 
     await execute(
       `UPDATE kelompok_tebar

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Calendar,
   CheckCircle2,
   Edit3,
@@ -20,6 +21,7 @@ import {
   formatTanggalIndo,
 } from "@/lib/format";
 import type { KelompokTebar, Pesanan, StatusPesanan } from "@/lib/types";
+import { Modal } from "@/components/Modal";
 import { PesananFormModal } from "@/components/PesananFormModal";
 import { BayarModal } from "@/components/BayarModal";
 
@@ -45,6 +47,10 @@ export default function PesananPage() {
   const [openForm, setOpenForm] = useState(false);
   const [editing, setEditing] = useState<Pesanan | null>(null);
   const [bayarTarget, setBayarTarget] = useState<Pesanan | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Pesanan | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -81,20 +87,50 @@ export default function PesananPage() {
   }, [loadData]);
 
   const handleStatusChange = async (order: Pesanan, nextStatus: StatusPesanan) => {
-    const res = await fetch(`/api/pesanan/${order.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status_pesanan: nextStatus }),
-    });
-    if (res.ok) loadData();
+    setUpdatingId(order.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/pesanan/${order.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status_pesanan: nextStatus }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Gagal memperbarui status pesanan.");
+        return;
+      }
+      loadData();
+    } catch {
+      setError("Gagal terhubung ke server saat memperbarui status pesanan.");
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
-  const handleDelete = async (order: Pesanan) => {
-    if (!window.confirm(`Hapus pesanan ${order.nama_pembeli} (${order.kode_pesanan})? Stok akan dikembalikan otomatis.`)) {
-      return;
+  const handleDelete = (order: Pesanan) => {
+    setDeleteError(null);
+    setDeleteTarget(order);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/pesanan/${deleteTarget.id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok) {
+        setDeleteError(json.error || "Gagal menghapus pesanan.");
+        return;
+      }
+      setDeleteTarget(null);
+      loadData();
+    } catch {
+      setDeleteError("Gagal terhubung ke server saat menghapus pesanan.");
+    } finally {
+      setDeleting(false);
     }
-    const res = await fetch(`/api/pesanan/${order.id}`, { method: "DELETE" });
-    if (res.ok) loadData();
   };
 
   const activeOrders = orders.filter((o) => o.status_pesanan !== "dibatalkan");
@@ -356,8 +392,9 @@ export default function PesananPage() {
                       {o.status_pesanan === "terjadwal" && (
                         <button
                           type="button"
+                          disabled={updatingId === o.id}
                           onClick={() => handleStatusChange(o, "sudah_daut")}
-                          className="px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold hover:bg-amber-100 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold hover:bg-amber-100 cursor-pointer disabled:opacity-60"
                         >
                           Sudah Daut
                         </button>
@@ -366,8 +403,9 @@ export default function PesananPage() {
                       {o.status_pesanan === "sudah_daut" && (
                         <button
                           type="button"
+                          disabled={updatingId === o.id}
                           onClick={() => handleStatusChange(o, "selesai")}
-                          className="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Selesai
@@ -381,17 +419,19 @@ export default function PesananPage() {
                           setOpenForm(true);
                         }}
                         aria-label="Edit pesanan"
-                        className="p-1.5 rounded-xl border border-[#d6e1cf] text-[#3a5042] hover:bg-slate-50 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-xl border border-[#d6e1cf] text-xs font-bold text-[#3a5042] hover:bg-slate-50 inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
+                        Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(o)}
                         aria-label="Hapus pesanan"
-                        className="p-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-xl border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50 inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
+                        Hapus
                       </button>
                     </div>
                   </div>
@@ -416,6 +456,67 @@ export default function PesananPage() {
         onSuccess={loadData}
         pesanan={bayarTarget}
       />
+
+      <Modal
+        open={deleteTarget !== null}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        title="Hapus Pesanan Pembelian?"
+        subtitle={
+          deleteTarget
+            ? `${deleteTarget.nama_pembeli} • ${deleteTarget.kode_pesanan}`
+            : undefined
+        }
+        size="md"
+      >
+        {deleteTarget && (
+          <div className="space-y-4">
+            {deleteError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2.5">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-bold">
+                  Hapus pesanan {deleteTarget.nama_pembeli} (
+                  {formatJumlahPesanan(
+                    deleteTarget.satuan_pilihan,
+                    deleteTarget.jumlah_patok,
+                    deleteTarget.jumlah_bijian
+                  )}
+                  )?
+                </div>
+                <p className="mt-1 text-amber-900">
+                  Stok bibit akan <strong>otomatis dikembalikan</strong> ke kelompok tebar dan
+                  riwayat pembayaran pesanan ini akan ikut terhapus permanen.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#e8efe3]">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl border border-[#d6e1cf] text-sm font-semibold text-[#3a5042] hover:bg-slate-50 cursor-pointer disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDelete}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Trash2 className="w-4 h-4" />
+                {deleting ? "Menghapus..." : "Ya, Hapus Pesanan"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

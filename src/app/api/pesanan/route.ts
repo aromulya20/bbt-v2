@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     const hargaTotal = Math.round(d.harga_total);
     const initialPay = d.bayar_lunas ? hargaTotal : Math.round(d.dp_awal);
 
-    if (initialPay > hargaTotal && hargaTotal > 0) {
+    if (initialPay > hargaTotal) {
       return NextResponse.json(
         { error: "Nominal DP tidak boleh melebihi total harga pesanan." },
         { status: 400 }

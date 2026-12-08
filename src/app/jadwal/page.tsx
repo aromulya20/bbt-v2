@@ -82,6 +82,7 @@ export default function JadwalPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bayarOrder, setBayarOrder] = useState<Pesanan | null>(null);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   const loadJadwal = useCallback(async () => {
     setLoading(true);
@@ -110,12 +111,25 @@ export default function JadwalPage() {
   }, [loadJadwal]);
 
   const handleUpdateStatus = async (order: Pesanan, nextStatus: StatusPesanan) => {
-    const res = await fetch(`/api/pesanan/${order.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status_pesanan: nextStatus }),
-    });
-    if (res.ok) loadJadwal();
+    setUpdatingId(order.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/pesanan/${order.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status_pesanan: nextStatus }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Gagal memperbarui status jadwal.");
+        return;
+      }
+      loadJadwal();
+    } catch {
+      setError("Gagal terhubung ke server saat memperbarui status.");
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   // Kalender Bulanan
@@ -699,8 +713,9 @@ export default function JadwalPage() {
                                 {o.status_pesanan === "terjadwal" && (
                                   <button
                                     type="button"
+                                    disabled={updatingId === o.id}
                                     onClick={() => handleUpdateStatus(o, "sudah_daut")}
-                                    className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold cursor-pointer disabled:opacity-60"
                                   >
                                     Tandai Sudah Daut
                                   </button>
@@ -708,8 +723,9 @@ export default function JadwalPage() {
                                 {o.status_pesanan !== "selesai" && (
                                   <button
                                     type="button"
+                                    disabled={updatingId === o.id}
                                     onClick={() => handleUpdateStatus(o, "selesai")}
-                                    className="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     {o.metode_pengambilan === "dikirim"

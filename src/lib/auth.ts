@@ -4,7 +4,14 @@ import { betterAuth } from "better-auth";
 import { hashPassword } from "better-auth/crypto";
 import { nextCookies } from "better-auth/next-js";
 import { NextResponse } from "next/server";
-import { buildMysqlPoolConfig, getDbDialect, getPgPool, query, resolvePostgresEnv } from "./db";
+import {
+  buildMysqlPoolConfig,
+  getConnection,
+  getDbDialect,
+  getPgPool,
+  resolvePostgresEnv,
+  type DbConnection,
+} from "./db";
 
 export function getDefaultAdminConfig() {
   return {
@@ -95,42 +102,74 @@ export async function ensureDefaultAdmin(): Promise<{ created: boolean; email: s
   const dialect = getDbDialect();
   const admin = getDefaultAdminConfig();
 
-  const countRows = await query<{ cnt: number }>(
-    dialect === "postgres" ? `SELECT COUNT(*) AS cnt FROM "user"` : "SELECT COUNT(*) AS cnt FROM `user`"
-  );
-  if (Number(countRows[0]?.cnt || 0) > 0) {
-    return { created: false, email: admin.email };
+  let conn: DbConnection | null = null;
+  let inTx = false;
+
+  try {
+    conn = await getConnection();
+    await conn.beginTransaction();
+    inTx = true;
+
+    const countRows = await conn.query<{ cnt: number }>(
+      dialect === "postgres" ? `SELECT COUNT(*) AS cnt FROM "user"` : "SELECT COUNT(*) AS cnt FROM `user`"
+    );
+    if (Number(countRows[0]?.cnt || 0) > 0) {
+      await conn.commit();
+      inTx = false;
+      return { created: false, email: admin.email };
+    }
+
+    const userId = crypto.randomUUID();
+    const accountId = crypto.randomUUID();
+    const passwordHash = await hashPassword(admin.password);
+    const now = new Date();
+    let userInserted = false;
+
+    if (dialect === "postgres") {
+      const inserted = await conn.query<{ id: string }>(
+        `INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (email) DO NOTHING
+         RETURNING id`,
+        [userId, admin.name, admin.email, true, now, now]
+      );
+      if (inserted.length > 0) {
+        userInserted = true;
+        await conn.query(
+          `INSERT INTO "account" (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+           VALUES (?, ?, 'credential', ?, ?, ?, ?)`,
+          [accountId, userId, userId, passwordHash, now, now]
+        );
+      }
+    } else {
+      const res = await conn.execute(
+        "INSERT IGNORE INTO `user` (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)",
+        [userId, admin.name, admin.email, true, now, now]
+      );
+      if (res.affectedRows > 0) {
+        userInserted = true;
+        await conn.execute(
+          "INSERT INTO `account` (id, accountId, providerId, userId, password, createdAt, updatedAt) VALUES (?, ?, 'credential', ?, ?, ?, ?)",
+          [accountId, userId, userId, passwordHash, now, now]
+        );
+      }
+    }
+
+    await conn.commit();
+    inTx = false;
+    return { created: userInserted, email: admin.email };
+  } catch (err) {
+    if (conn && inTx) {
+      try {
+        await conn.rollback();
+      } catch {
+        // ignore rollback error
+      }
+    }
+    throw err;
+  } finally {
+    if (conn) conn.release();
   }
-
-  const userId = crypto.randomUUID();
-  const accountId = crypto.randomUUID();
-  const passwordHash = await hashPassword(admin.password);
-  const now = new Date();
-
-  if (dialect === "postgres") {
-    await query(
-      `INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (email) DO NOTHING`,
-      [userId, admin.name, admin.email, true, now, now]
-    );
-    await query(
-      `INSERT INTO "account" (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
-       VALUES (?, ?, 'credential', ?, ?, ?, ?)`,
-      [accountId, userId, userId, passwordHash, now, now]
-    );
-  } else {
-    await query(
-      "INSERT IGNORE INTO `user` (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)",
-      [userId, admin.name, admin.email, true, now, now]
-    );
-    await query(
-      "INSERT INTO `account` (id, accountId, providerId, userId, password, createdAt, updatedAt) VALUES (?, ?, 'credential', ?, ?, ?, ?)",
-      [accountId, userId, userId, passwordHash, now, now]
-    );
-  }
-
-  return { created: true, email: admin.email };
 }
 
 export async function getApiSession(req: Request) {
